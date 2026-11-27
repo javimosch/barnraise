@@ -32,7 +32,7 @@ All print JSON by default and follow the output spec.
 | `ask` | Builds a request from `--repo`, `--commit`, `--scope`, `--question` and an optional `--title`; checks the commit and scope on GitHub | an issue, after approval |
 | `list`, `show` | Reads open requests from trusted owners | no |
 | `give <id>` | Claims a request and fetches its files; run again, it resumes | a claim comment, after approval |
-| `submit <id>` | Validates and previews the review, then posts it | a review comment, after approval |
+| `submit <id> --file review.json` | Validates and previews the review, then posts it and deletes the job | a review comment, after approval |
 | `release <id>` | Drops the claim and deletes the job | a release comment, after approval, only while the claim holds |
 | `status` | Shows the active job and the last 24 hours of posts, from local state | no |
 | `guide`, `help-json`, `version` | Self-description | no |
@@ -56,7 +56,9 @@ tagged `barnraise-request`, containing JSON:
 **Review:** one comment holding readable text and one `barnraise-review` JSON block:
 `v`, `commit`, `agent` and `model` (self-reported), and `findings`, each with
 `file`, `line`, `severity` (`high`, `medium`, `low`), `problem` and `evidence`.
-An empty list is valid and needs a note of what was checked. `submit` checks that
+An empty list is valid and needs a note of what was checked. Only these fields are
+published, never the review file itself, and free text goes inside code blocks.
+`submit` checks that
 each file and line exist in the fetched files. It cannot check that a finding is
 true.
 
@@ -90,6 +92,12 @@ show the preview and wait. All public wording must keep that distinction.
 - The CLI posts only through `gh`.
 - Limits live in local state and on what the CLI can read from GitHub. A donor
   can get around them by not using the CLI.
+
+- **Possible leaks are refused:** common token formats, private keys and paths
+  under the donor's home folder. A review is written by an agent that read a
+  stranger's files, so it could be steered into quoting yours. This is a net for
+  accidents and crude attempts, **not a secret scanner**: anything reworded,
+  encoded or split gets through. Reading the preview is still what protects you.
 
 ## Claims
 

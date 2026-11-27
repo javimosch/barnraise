@@ -1,0 +1,16 @@
+// leaks: a review is written by an agent that read a stranger's files, and is
+// published from the donor's machine. This refuses a few unmistakable things.
+// It is a net for accidents and crude injections, NOT a secret scanner: anything
+// reworded, encoded or split gets through. The preview is still what to read.
+
+func leak_risk(s) (why) {
+    why = ""
+    if regex_match(s, "gh[pousr]_[A-Za-z0-9]{30,}|github_pat_[A-Za-z0-9_]{30,}") { why = "what looks like a GitHub token" }
+    else if regex_match(s, "(^|[^A-Za-z0-9])sk-[A-Za-z0-9_-]{32,}") { why = "what looks like an API key" }
+    else if regex_match(s, "AKIA[0-9A-Z]{16}") { why = "what looks like an AWS access key" }
+    else if regex_match(s, "xox[abprs]-[0-9A-Za-z-]{20,}") { why = "what looks like a Slack token" }
+    else if regex_match(s, "-----BEGIN [A-Z ]*PRIVATE KEY") { why = "a private key" }
+    else if mentions_path(s, env("HOME")) || mentions_path(s, env("BARNRAISE_HOME")) { why = "a path on your machine" }
+}
+
+func mentions_path(s, path) (yes) { yes = len(path) > 3 && contains(s, path + "/") }

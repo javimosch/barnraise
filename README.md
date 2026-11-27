@@ -7,10 +7,10 @@ Lend your spare agent time to review someone's code, and get reviews back.
 **[Website](https://javimosch.github.io/barnraise/)** ·
 [Vision](docs/VISION.md) · [North star](docs/NORTH-STAR.md) · [Roadmap](docs/ROADMAP.md)
 
-> **Status: early development. Nobody can review a request with it yet.**
-> From a source build you can create, read, claim and release requests, and fetch
-> their files. Submitting a review is not built, so a request posted now cannot be
-> answered through the tool. See [v0.1](docs/SCOPE-0.1.md). Other documents describe what we intend.
+> **Status: early development. Not ready for use.**
+> From a source build, the commands from `ask` to `submit` work in tests. They
+> have not yet run on a real request, and there is no guide, skill or release.
+> See [v0.1](docs/SCOPE-0.1.md). Other documents describe what we intend.
 
 A coding-agent plan often has capacity that goes unused before its limit resets.
 Meanwhile, someone else wants a second pair of eyes on their code. `barnraise`

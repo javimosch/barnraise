@@ -10,7 +10,7 @@ func content_version() (v) {
 }
 
 func help_json() (s) {
-    s = "{\"version\":" + json(semver()) + ",\"output\":\"json\",\"status\":\"in development: requests can be created, read and claimed; submitting a review is not implemented\"," +
+    s = "{\"version\":" + json(semver()) + ",\"output\":\"json\",\"status\":\"in development: the loop from ask to submit works from a source build; there is no guide, skill or release yet, and it has not run on a real request\"," +
         "\"commands\":{" +
         "\"help-json\":{\"args\":[],\"auth\":false}," +
         "\"version\":{\"args\":[],\"auth\":false}," +
@@ -21,6 +21,7 @@ func help_json() (s) {
         "\"list\":{\"args\":[],\"auth\":true}," +
         "\"give\":{\"args\":[\"owner/repo#number\"],\"auth\":true,\"flags\":[\"--approve <digest>\"],\"posts\":\"a claim comment, only with --approve; on your own active job it posts nothing and fetches what is missing\"}," +
         "\"release\":{\"args\":[\"owner/repo#number\"],\"auth\":true,\"flags\":[\"--approve <digest>\"],\"posts\":\"a release comment, only with --approve and only while your claim holds\"}," +
+        "\"submit\":{\"args\":[\"owner/repo#number\"],\"auth\":true,\"flags\":[\"--file <review.json>\",\"--approve <digest>\"],\"posts\":\"one review comment, only with --approve and only while your claim holds\"}," +
         "\"status\":{\"args\":[],\"auth\":false}," +
         "\"show\":{\"args\":[\"owner/repo#number\"],\"auth\":true}}," +
         "\"flags\":{\"--json\":\"accepted; output is always JSON\",\"--no-interactive\":\"accepted; barnraise never prompts\",\"--yes\":\"accepted; barnraise never prompts\"}," +
@@ -29,7 +30,7 @@ func help_json() (s) {
 }
 
 // value flags belong to ask (--approve also to give and release); each takes the next argument, whatever it looks like.
-func is_value_flag(a) (yes) { yes = a == "--repo" || a == "--commit" || a == "--scope" || a == "--question" || a == "--title" || a == "--approve" }
+func is_value_flag(a) (yes) { yes = a == "--repo" || a == "--commit" || a == "--scope" || a == "--question" || a == "--title" || a == "--approve" || a == "--file" }
 
 func main() {
     all := args()
@@ -65,9 +66,11 @@ func main() {
         j = j + 1
     }
     // --yes never stands in for --approve: only a matching digest posts
-    approving := verb == "give" || verb == "release"
+    approving := verb == "give" || verb == "release" || verb == "submit"
+    if has(values, "--file") && verb != "submit" { usage_die(verb + " takes no such flag") }
     others := len(keys(values))
     if has(values, "--approve") { others = others - 1 }
+    if has(values, "--file") { others = others - 1 }
     if verb != "ask" && (others > 0 || len(scope) > 0 || (has(values, "--approve") && !approving)) { usage_die(verb + " takes no such flag") }
     // an empty --approve must not quietly mean "preview"
     if has(values, "--approve") && values["--approve"] == "" { usage_die("--approve needs the digest from the preview") }
@@ -88,7 +91,9 @@ func main() {
     }
     if approving {
         if len(pos) != 1 { usage_die("usage: barnraise " + verb + " owner/repo#number [--approve <digest>]") }
-        if verb == "give" { cmd_give(pos[0], values["--approve"]) } else { cmd_release(pos[0], values["--approve"]) }
+        if verb == "give" { cmd_give(pos[0], values["--approve"]) }
+        else if verb == "submit" { cmd_submit(pos[0], values["--file"], values["--approve"]) }
+        else { cmd_release(pos[0], values["--approve"]) }
         return
     }
     if verb == "status" {

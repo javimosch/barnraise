@@ -1,6 +1,6 @@
 // claims: give, release and status.
 
-type GiveOut struct { ok bool  version string  claimed bool  id string  commit string  question string  scope []string  dir string  manifest string  files int  skipped []Skipped  claim_expires string  note string }
+type GiveOut struct { ok bool  version string  claimed bool  id string  commit string  question string  scope []string  dir string  manifest string  files int  skipped []Skipped  claim_expires string  note string  review_format string  next string }
 type ReleaseOut struct { ok bool  version string  released bool  posted bool  url string  why string  left_behind string }
 type JobInfo struct { id string  commit string  dir string  fetched bool  claim_expires_about string }
 type Counts struct { request int  claim int  review int }
@@ -36,7 +36,8 @@ func show_job(id, item, since) {
     if !found { m, dir = fetch_job(id, item.commit, item.scope) }
     if m.commit != item.commit { state_fail("the job folder holds another commit: " + dir) }
     println(json(GiveOut{ok: true, version: "1.0", claimed: true, id: item.id, commit: item.commit, question: item.question, scope: item.scope,
-        dir: dir, manifest: dir + "/manifest.json", files: len(m.files), skipped: m.skipped, claim_expires: utc_text(since + claim_seconds()), note: files_note()}))
+        dir: dir, manifest: dir + "/manifest.json", files: len(m.files), skipped: m.skipped, claim_expires: utc_text(since + claim_seconds()), note: files_note(),
+        review_format: review_format(item.commit), next: "Write the review as JSON in a file outside the job folder, then run: barnraise submit " + item.id + " --file <review.json>"}))
 }
 
 // cmd_give claims a request and fetches its files. Run again on your own active

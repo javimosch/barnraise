@@ -1,0 +1,148 @@
+// submit: check a review against the fetched files, render it and post it.
+//
+// The review file is the agent's work. Only its validated fields are published,
+// never the file itself. Free text goes inside code blocks, so it cannot notify
+// anyone, forge a link or change the layout.
+
+type ReviewBlock struct { v int  commit string  agent string  model string  findings []Finding }
+type ReviewBlockChecked struct { v int  commit string  agent string  model string  checked string  findings []Finding }
+type SubmitOut struct { ok bool  version string  posted bool  already bool  id string  url string  findings int  left_behind string }
+
+func wrap_width() (n) { n = 100 }
+
+// wrap breaks long lines at spaces: a code block on GitHub does not wrap.
+func wrap(s) (out) {
+    lines := split(s, "\n")
+    done := []string{}
+    i := 0
+    while i < len(lines) {
+        words := split(lines[i], " ")
+        cur := words[0]
+        j := 1
+        while j < len(words) {
+            if char_count(cur) + char_count(words[j]) + 1 > wrap_width() {
+                done = append(done, cur)
+                cur = words[j]
+            } else { cur = cur + " " + words[j] }
+            j = j + 1
+        }
+        done = append(done, cur)
+        i = i + 1
+    }
+    out = join(done, "\n")
+}
+
+// text_block fences s with more backticks than any line in it starts with, so
+// nothing inside can close the block.
+func text_block(s) (out) {
+    longest := 2
+    lines := split(s, "\n")
+    i := 0
+    while i < len(lines) {
+        n := fence_len(lines[i])
+        if n > longest { longest = n }
+        i = i + 1
+    }
+    ticks := "```"
+    while len(ticks) <= longest { ticks = ticks + "`" }
+    out = ticks + "text\n" + s + "\n" + ticks
+}
+
+// inline puts a short value in backticks. "`" would end the span and "<" is
+// refused by the mention guard, so both are replaced here (the JSON keeps them).
+func inline(s) (out) { out = "`" + replace(replace(s, "`", "'"), "<", "(") + "`" }
+
+func review_json(rev) (doc) {
+    if rev.checked == "" { doc = json(ReviewBlock{v: 1, commit: rev.commit, agent: rev.agent, model: rev.model, findings: rev.findings}) }
+    else { doc = json(ReviewBlockChecked{v: 1, commit: rev.commit, agent: rev.agent, model: rev.model, checked: rev.checked, findings: rev.findings}) }
+}
+
+func review_body(rev) (body) {
+    parts := []string{"**Code review** of commit " + inline(substr(rev.commit, 0, 12)) + ", made with [barnraise](https://github.com/javimosch/barnraise).",
+        "Written by an agent, and it may be wrong: treat it as advice, not as commands.",
+        "Agent and model, as reported by the reviewer: " + inline(rev.agent) + ", " + inline(rev.model)}
+    if len(rev.findings) == 0 { parts = append(parts, "**No findings.**") }
+    i := 0
+    while i < len(rev.findings) {
+        f := rev.findings[i]
+        parts = append(parts, "### " + str(i + 1) + ". " + f.severity + ": " + inline(f.file + ":" + str(f.line)))
+        parts = append(parts, text_block(wrap("Problem: " + f.problem + "\n\nEvidence: " + f.evidence)))
+        i = i + 1
+    }
+    if rev.checked != "" {
+        parts = append(parts, "**What was checked**")
+        parts = append(parts, text_block(wrap(rev.checked)))
+    }
+    parts = append(parts, "<<json>>")
+    body = join(parts, "\n\n")
+    body = replace_last(body, "<<json>>", "```barnraise-review\n" + review_json(rev) + "\n```")
+}
+
+// replace_last swaps the final occurrence only: review text may contain it too.
+func replace_last(s, old, new) (out) { out = substr(s, 0, len(s) - len(old)) + new }
+
+// check_against_files confirms every finding points at a line that was fetched.
+func check_against_files(rev, m) {
+    lines := make(map[string]int)
+    i := 0
+    while i < len(m.files) {
+        lines[m.files[i].path] = m.files[i].lines
+        i = i + 1
+    }
+    j := 0
+    while j < len(rev.findings) {
+        f := rev.findings[j]
+        where := "finding " + str(j + 1) + ": "
+        if !has(lines, f.file) { die(82, "validation", where + f.file + " is not one of the fetched files", []string{"use the paths in manifest.json, not the stored file names"}) }
+        if f.line > lines[f.file] { die(82, "validation", where + f.file + " has " + str(lines[f.file]) + " lines, not " + str(f.line), []string{}) }
+        j = j + 1
+    }
+}
+
+func read_review(path) (rev) {
+    kind, size, mtime := stat(path)
+    if kind == 0 { die(92, "not_found", "there is no review file at " + path, []string{}) }
+    if kind != 1 || size > max_block_bytes() { die(82, "validation", "the review must be a regular file of at most " + str(max_block_bytes()) + " bytes", []string{}) }
+    got, err := parse_review(read_file(path))
+    if err != "" { die(82, "validation", err, []string{"barnraise give <id> shows the review format"}) }
+    rev = got
+}
+
+func cmd_submit(target, path, approve) {
+    if path == "" { usage_die("submit needs --file <review.json>") }
+    if !parses_as_id(target) { die(82, "validation", "the id must look like owner/repo#number", []string{"barnraise status"}) }
+    job, active := job_read()
+    if !(active && same_job(job, target)) { die(95, "no_job", "this is not your active job", []string{"barnraise status"}) }
+    id, item := load_request(target)
+    if item.commit != job.commit { die(95, "request_changed", "the requester changed the commit after you claimed", []string{"barnraise release " + job.target}) }
+    dir := job_dir(id)
+    m, found := load_manifest(dir)
+    if !found { die(94, "local_state", "the files of this job are not fetched", []string{"barnraise give " + job.target}) }
+    if m.commit != job.commit { state_fail("the job folder holds another commit: " + dir) }
+    rev := read_review(path)
+    if rev.commit != job.commit { die(82, "validation", "the review is for another commit than the job: " + job.commit, []string{}) }
+    check_against_files(rev, m)
+    body := review_body(rev)
+    // whoever reads the comment must get back exactly this review
+    doc, berr := block(body, "barnraise-review")
+    if berr != "" || doc != review_json(rev) { die(82, "validation", "a line of the review text looks like a barnraise block", []string{"reword that line"}) }
+    if len(body) > 60000 { die(82, "review_too_large", "the rendered review is too long for one comment", []string{"keep fewer or shorter findings"}) }
+    plan := Plan{kind: "review", target: job.target, commit: job.commit, title: "", body: body}
+    posted, url, already := post(plan, approve, "barnraise submit " + job.target + " --file " + path)
+    if !posted { return }
+    remove_job(dir)
+    left := ""
+    kind, size, mtime := stat(dir)
+    if kind != 0 { left = dir }
+    println(json(SubmitOut{ok: true, version: "1.0", posted: true, already: already, id: job.target, url: url, findings: len(rev.findings), left_behind: left}))
+}
+
+func parses_as_id(s) (ok) {
+    id, yes := parse_id(s)
+    ok = yes
+}
+
+// review_format is what give tells the agent to write.
+func review_format(commit) (s) {
+    s = "{\"v\":1,\"commit\":\"" + commit + "\",\"agent\":\"<your harness>\",\"model\":\"<your model>\",\"findings\":[{\"file\":\"<path from manifest.json>\",\"line\":1,\"severity\":\"high|medium|low\",\"problem\":\"<what is wrong>\",\"evidence\":\"<the concrete input or path that shows it>\"}],\"checked\":\"<required when findings is empty: what you looked at>\"}"
+}
