@@ -32,6 +32,8 @@ down beforehand.
 
 Only if v0.1 reviews were worth reading.
 
+- [ ] Contained read-only donating ([isolation, stage 1](#isolation))
+- [ ] Bind a job to a digest of its whole request, not only its commit
 - [ ] Review each supported vendor's terms; drop what we cannot support
 - [ ] `feedback`, relay-only (the feedback spec allows this without a server)
 - [ ] `update` with content-hash versions
@@ -43,14 +45,88 @@ Only if v0.1 reviews were worth reading.
 ## v0.3: pulled by use
 
 - [ ] Handoffs: one donor, possibly on another harness, finishes a large review
-- [ ] "Review my diff with a different model"
+- [ ] "Review my diff with a different model": [change review](SCOPE-change-review.md)
+      (proposed; it may move earlier if testers ask for it)
 - [ ] Publish the request and review formats as a spec
 
-## Later: writing code
+## Isolation
 
-Not scheduled. It requires the whole agent to run in a container or VM, with no
-home directory, limited network and no GitHub token, and the CLI outside it
-submitting the patch. Without that, it does not ship.
+**Today there is none that barnraise provides.** The agent, `barnraise` and the
+`gh` login run in the same place. `doctor` reports signs of exposure and never
+claims isolation.
+
+Putting all of that in one container would protect the donor's other files, but
+would not be enough:
+
+- **The agent needs access to its model.** That credential is inside. If a
+  stranger's code ran there too, it could try to take or use it.
+- **The agent can reach the GitHub login directly.** It can call `gh`, or read
+  its token, without going through barnraise, so previews and limits do not bind
+  it.
+
+So the aim is three separate parts:
+
+| Part | Holds | Does | Must not |
+|---|---|---|---|
+| **Broker** (`barnraise`) | the GitHub login, trust list, limits, job state | all GitHub access; fetching; checking; posting; asking the person to approve | run the requester's code |
+| **Agent** | access to its model only | reads the job files; writes findings; asks the broker through a narrow interface | hold a GitHub token or other keys; run the requester's code; reach hosts other than its model |
+| **Test sandbox** (only for running code) | nothing secret | runs the code, with limits on time, memory and disk; thrown away after each job | have credentials or network access, or reach the agent or broker except by returning bounded output |
+
+The broker takes approval from the person through a channel the agent cannot
+write to. That would let barnraise know that **someone answered**, which a digest
+alone cannot. It still would not prove they read the text.
+
+Through the broker, the agent gets only job operations: no trust changes, no
+arbitrary GitHub calls, and no way to approve.
+
+### Stage 1: contained read-only donating
+
+Broker and agent separated; no test sandbox, because nothing runs. A setup a
+donor can start with one command, on one coding agent first.
+
+**Ships only when tests show** that from inside the agent's environment: the
+GitHub token and the donor's files cannot be read; other hosts cannot be reached;
+and a post, a trust change or an approval cannot be made around the broker.
+
+Build it only after real donors tell us setup is what stops them, or before we
+ask anyone to review a stranger's code, whichever comes first.
+
+### Stage 2: running code
+
+Not scheduled. Considered only if two or more people find read-only exchanges
+worth repeating.
+
+- The agent sends a patch and a command to the test sandbox. Neither the agent
+  nor the broker runs them.
+- Dependencies are prepared beforehand, in a separate step that has no
+  credentials. Installing packages can run code, so it is as untrusted as the
+  tests, and its network access is limited to the package sources.
+- The broker checks any patch and shows it before posting. The requester treats
+  it as untrusted code.
+- **Ships only when tests show** that code in the sandbox cannot reach the
+  network, any credential, the agent or the broker.
+
+Without this separation, writing and running code does not ship.
+
+### What remains even then
+
+- An injected agent can still put anything it can read into the model requests
+  it is allowed to make, or into a review that a person then approves.
+- Its model access can be misused within the limits of that access.
+- Test output is text from a stranger and can try to steer the agent.
+- A container shares the host's kernel and can be escaped. A virtual machine is a
+  stronger boundary.
+
+### Open questions, not yet checked
+
+- Can a coding agent be limited to its model's hosts and still work, and does its
+  vendor allow running it this way?
+- Can the model credential be kept outside the agent's environment, behind a
+  proxy, for each agent? Do the vendor's terms allow that?
+- What is the narrowest GitHub token that can comment on **another person's**
+  public repository? If it also grants writes to the donor's own repositories,
+  keeping it in the broker matters even more.
+- Which container or VM tool can a donor reasonably be asked to install?
 
 ## CLI spec conformance
 

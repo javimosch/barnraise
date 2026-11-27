@@ -39,7 +39,8 @@ Claude Code, and `--link <folder>` covers others. Only Claude Code has been trie
 
 ## Principles
 
-- **Review only, first.** Writing and running code waits for real isolation.
+- **Review only, first.** Writing and running code waits for real isolation, with
+  the code kept apart from the agent and every credential.
 - **Agent first, CLI first.** JSON on stdout, typed errors, semantic exit codes,
   an embedded guide.
 - **Opt-in only.** Only a repository's owner can ask for its review. For
@@ -67,7 +68,10 @@ code *cannot* cause anything to run. We will:
 - present fetched content as untrusted data;
 - have `doctor` report what it can detect about isolation, and say when it
   cannot tell;
-- recommend donating from a container or a separate user without your keys;
+- recommend donating from a container or a separate user without your keys. That
+  protects your other files, **not the GitHub login the review itself uses**:
+  today the agent can reach it directly, around any preview. Keeping it out of
+  reach needs the [separated design](ROADMAP.md#isolation), which is not built;
 - treat the preview as a check on what the CLI posts, not as containment.
 
 **The requester is exposed to the review.** It can be wrong, made up or hostile.
