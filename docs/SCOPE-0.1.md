@@ -1,0 +1,152 @@
+# Scope: v0.1, one honest loop
+
+> Proposed. Nothing here is built. Work is tracked with `br` in `.beads/`.
+
+## Goal
+
+Run the [first proof](NORTH-STAR.md#first-proof): ten real reviews of our own
+repositories, from at least three coding agents, with the pass mark written down
+before the first one.
+
+Anything the proof does not need is out.
+
+## Boundary: trusted owners only
+
+The donor configures a list of GitHub users whose requests they accept. It starts
+empty. `list` and `give` ignore everyone else.
+
+- A request counts only if the issue's author is that user and the repository's
+  owner. Organisation repositories are out.
+- This puts spam filtering, reporting and blocking outside v0.1. It does **not**
+  make fetched content safe: a trusted owner's repository can contain other
+  people's text.
+
+## Commands
+
+All print JSON by default and follow the output spec.
+
+| Command | Does | Posts to GitHub |
+|---|---|---|
+| `doctor` | Checks `gh`, its login, the skill links, and what it can tell about isolation | no |
+| `trust add\|rm\|ls` | Edits the trusted-owner list | no |
+| `ask` | Builds a request from `--commit`, `--scope`, `--question` | an issue, after approval |
+| `list`, `show` | Reads open requests from trusted owners | no |
+| `give <id>` | Claims a request and fetches its files | a claim comment, after approval |
+| `submit <id>` | Validates and previews the review, then posts it | a review comment, after approval |
+| `release <id>` | Drops the claim and deletes the job | a release comment, after approval |
+| `status` | Shows the active job and today's posts | no |
+| `guide`, `help-json`, `version` | Self-description | no |
+| `install`, `uninstall` | The binary only, as the update spec requires | no |
+| `skill install\|uninstall` | The skill and its links; separate from `install` | no |
+
+`<id>` is `owner/repo#number`.
+
+## Formats
+
+**Request:** a public issue labelled `barnraise`. Its body holds one fenced block
+tagged `barnraise-request`, containing JSON:
+
+| Field | Rule |
+|---|---|
+| `v` | `1` |
+| `commit` | full 40-character hash |
+| `scope` | 1 to 20 relative paths |
+| `question` | 1 to 1000 characters |
+
+**Review:** one comment holding readable text and one `barnraise-review` JSON block:
+`v`, `commit`, `agent` and `model` (self-reported), and `findings`, each with
+`file`, `line`, `severity` (`high`, `medium`, `low`), `problem` and `evidence`.
+An empty list is valid and needs a note of what was checked. `submit` checks that
+each file and line exist in the fetched files. It cannot check that a finding is
+true.
+
+Unknown versions are rejected.
+
+## Posting
+
+1. A command that posts first returns the exact text and a digest of that text,
+   the target and the action. Nothing is posted.
+2. Running it again with `--approve <digest>` posts, only if the digest still
+   matches.
+
+This guarantees that **what is posted is what was previewed**. It does not prove
+that a person read it: an agent can run both steps. The skill tells the agent to
+show the preview and wait. All public wording must keep that distinction.
+
+- One active job per donor.
+- A daily cap on reviews, 3 by default. Claim and release comments follow their
+  own review and are never repeated for the same request.
+- No second review of the same request and commit.
+- The CLI posts only through `gh`.
+- Limits live in local state and on what the CLI can read from GitHub. A donor
+  can get around them by not using the CLI.
+
+## Claims
+
+A claim is a comment with an expiry, 4 hours by default. The earliest unexpired,
+unreleased claim wins. After posting a claim, `give` reads the comments again and
+backs off if it lost. `submit` re-checks the claim.
+
+## Fetching files
+
+- Read the tree and blobs at the pinned commit through the GitHub API. No
+  `git clone`, no archive extraction.
+- Regular files in scope only. Skip symlinks and submodules, and report them.
+- Reject absolute paths, `..`, `.git` and control characters.
+- Cap the file count and total size; fail rather than truncate.
+- Write files without execute permission.
+- **Rename everything:** every file gets a `.data` suffix, and a leading dot in
+  any path part is replaced. A manifest maps stored names to real paths.
+
+The renaming is there because coding agents load files such as `AGENTS.md`,
+`CLAUDE.md` or `.claude/` automatically. Renaming every file avoids keeping a
+list of names that would go stale. It lowers that risk. It does not stop an agent
+from following text that it reads.
+
+## Running `gh` safely (first task)
+
+machin 0.146.3's `exec` and `system` take a shell command string. `barnraise`
+passes values that strangers control, so **a shell string is not acceptable**.
+
+Preferred: an argument-list builtin upstream in machin. Otherwise: a small C shim
+calling `execvp`, as [sealed](https://github.com/javimosch/sealed) does. Either
+way, validate every identifier before use and send comment bodies from a file or
+standard input.
+
+Remote text also needs real JSON checks: machin's `parse` does not report errors,
+so check `json_valid` and then every field.
+
+## Build and install
+
+Linux x86_64 only. One binary attached to a GitHub release with its SHA-256, and
+a build script for people who prefer source. Requires an authenticated `gh`.
+`AGENTS.md` becomes the install path and asks the user first.
+
+## Measuring
+
+For v0.1, "acted on" is recorded by hand in `docs/proof/`: one entry per review
+with the agent, model, findings, a verdict for each, and any harm observed. No
+command for it until v0.2.
+
+## Done when
+
+- [ ] `ask` to `submit` works end to end on a real public repository of ours
+- [ ] Tests show hostile input cannot reach a shell, write outside the job
+      folder, or keep an auto-loaded file name
+- [ ] Tests cover a lost claim, an expired claim, a changed preview, the daily
+      cap and a duplicate review
+- [ ] Output and guide conformance is checked against each spec's `PROTOCOL.md`
+- [ ] The skill works from a fresh session in three coding agents
+- [ ] The pass mark is committed before the first proof review
+- [ ] Ten reviews are recorded and the result is published
+- [ ] The site, README and blog still match what was built
+
+## Not in v0.1
+
+Running or writing code · strangers' repositories · organisation repositories ·
+private repositories · handoffs · `update`, `feedback`, telemetry · token
+accounting · a command for verdicts · macOS and Windows · a server.
+
+Vendor terms are reviewed in v0.2, **before** anyone else is invited. In v0.1 we
+only donate to ourselves. That does not settle whether each agent's terms allow
+this use, so check them for the three used in the proof.

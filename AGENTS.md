@@ -19,3 +19,11 @@ Read `docs/NORTH-STAR.md`, then `docs/VISION.md` and `docs/ROADMAP.md`.
 
 This file becomes the install path: ask the user, install the binary, verify its
 hash, run `barnraise install`, run `barnraise doctor`.
+
+## Tracking work
+
+Work is tracked with [beads_rust](https://github.com/Dicklesworthstone/beads_rust)
+in `.beads/`: `br ready` for what can start, `br show <id>`, then
+`br update <id> --claim` and `br close <id> -r "..."`. The scope of the current
+release is `docs/SCOPE-0.1.md`. This repository is public, so issues are too: no
+secrets or private infrastructure details.

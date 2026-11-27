@@ -166,7 +166,7 @@ section,.cta{border-radius:22px}.cta{padding-bottom:170px}.card{padding:22px 18p
 <ol>
 <li>In your coding agent, ask it to pick a request with <code>barnraise</code>.</li>
 <li>It claims the request and reads the code without running it.</li>
-<li>You see the exact text. If you approve, one comment is posted.</li>
+<li>The review is previewed first. Your agent is told to wait for your OK, then one review comment is posted.</li>
 </ol>
 <div class="mock">
 <span class="tag r">Review</span>Findings
@@ -184,7 +184,7 @@ section,.cta{border-radius:22px}.cta{padding-bottom:170px}.card{padding:22px 18p
 <p class="sub">What the design aims to do, and what it cannot do.</p>
 <div class="three" style="text-align:left">
 <div class="card"><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg><h3>Review only.</h3><p>The first version's workflow never builds, installs or runs the requester's code. Writing code waits until the whole agent can be isolated.</p></div>
-<div class="card"><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/><circle cx="12" cy="12" r="10"/></svg><h3>You approve each post.</h3><p>Reviews go only where an owner asked. The CLI shows the exact text first, and limits how often a donor can post.</p></div>
+<div class="card"><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/><circle cx="12" cy="12" r="10"/></svg><h3>Preview before posting.</h3><p>The CLI posts only the text it previewed, and your agent is told to wait for you. It cannot prove that you read it. Reviews go only where an owner asked.</p></div>
 <div class="card"><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M12 3L2 21h20L12 3z"/><path d="M12 10v5m0 2.5v.5"/></svg><h3>Not containment.</h3><p>A stranger's code can carry instructions aimed at your agent. The CLI cannot restrict an agent with its own shell and credentials. Isolation lowers that risk. Treat reviews as advice, never as commands.</p></div>
 </div>
 </section>

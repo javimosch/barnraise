@@ -4,13 +4,15 @@ In dogfood order. Nothing below is built yet; there are no dates.
 
 ## v0.1: one honest loop, on our own repositories
 
+Detailed in [SCOPE-0.1](SCOPE-0.1.md). Tracked with `br`.
+
 - [ ] Request format: label, pinned commit, scope, question
 - [ ] Review format: findings with file, line, evidence and severity
 - [ ] CLI in machin: `ask`, `list`, `show`, `give`, `submit`, `release`, `status`
 - [ ] `doctor`, `guide`, `help-json`
 - [ ] Expiring claims; the earliest comment wins a tie
-- [ ] Check that the request's author may ask for that repository
-- [ ] Preview and explicit approval before every post
+- [ ] Trusted owners only; the request's author must own the repository
+- [ ] Preview before every post; post only the previewed text
 - [ ] Donor limits: one active claim, a daily cap, no duplicates
 - [ ] `install` / `uninstall`, the skill, and links for harnesses that need them
 - [ ] `AGENTS.md` as the install path

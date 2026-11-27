@@ -31,8 +31,9 @@ where they do look.
    fetches the files at that commit as data. It runs nothing from them: no hooks,
    no build, no install.
 3. The donor's agent reads and writes findings in a fixed format.
-4. `submit` checks the format and shows the exact text. After the donor approves,
-   it posts **one comment** on the request.
+4. `submit` checks the format and returns the exact text as a preview. The
+   agent is told to wait for the donor. A second, approving call posts **one
+   review comment** on the request.
 5. The requester marks which findings they acted on.
 
 ## Principles
@@ -42,8 +43,10 @@ where they do look.
   an embedded guide.
 - **Opt-in only.** Only a repository's owner can ask for its review. For
   organisation repositories we have to define who counts. No unsolicited reviews.
-- **A person decides.** Each donation is started by a person, and each post is
-  previewed. No unattended donating.
+- **A person should decide.** The skill tells the agent to donate only when a
+  person asks, and to wait after each preview. The CLI posts only previewed text,
+  but cannot prove that a person started a donation or read a preview. Do not
+  donate unattended.
 - **Protect the donor's account.** One active claim, a daily cap, no repeated
   comments.
 - **No invented accounting.** Harnesses do not report usage the same way. Token

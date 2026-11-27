@@ -19,7 +19,7 @@ It is read with two guards:
 - **Share of reviews with no useful finding.** An honest "nothing found" is a
   valid result, but a high share means requests or reviews are weak.
 - **Reported harm.** Anything a donor's agent did beyond reading and posting the
-  approved review. The target is zero.
+  previewed review. The target is zero.
 
 The first number is self-reported by requesters and can be gamed. It is a compass,
 not a leaderboard.

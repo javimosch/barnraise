@@ -23,7 +23,8 @@ plan, and publish what it found.
 - **CLI first, agent first.** A single [machin](https://github.com/javimosch/machin)
   binary following the [agent-first CLI specs](https://cli-specs.intrane.fr/).
 - **No server.** GitHub holds requests, claims and reviews.
-- **You approve what is posted.** Nothing reaches GitHub without a preview.
+- **Preview before posting.** The CLI posts only the text it previewed, and your
+  agent is told to wait for you. It cannot prove that you read it.
 
 ## Not a safety guarantee
 
