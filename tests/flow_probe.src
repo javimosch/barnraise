@@ -1,0 +1,24 @@
+// flow_probe: test-only program for posting and fetching, which no command
+// reaches yet.
+//   flow post <kind> <target> <commit> <title> <bodyfile> <approve>
+//   flow fetch <owner/repo#n> <commit> <scope>...
+type Fetched struct { dir string  manifest Manifest }
+
+func main() {
+    a := args()
+    if a[1] == "post" {
+        post(Plan{kind: a[2], target: a[3], commit: a[4], title: a[5], body: read_file(a[6])}, a[7], "barnraise test")
+    }
+    if a[1] == "fetch" {
+        id, ok := parse_id(a[2])
+        scope := []string{}
+        i := 4
+        while i < len(a) {
+            scope = append(scope, a[i])
+            i = i + 1
+        }
+        m, dir := fetch_job(id, a[3], scope)
+        println(json(Fetched{dir: dir, manifest: m}))
+    }
+    if a[1] == "remove" { remove_job(a[2]) }
+}

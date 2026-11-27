@@ -40,7 +40,7 @@ func json_field(doc, path) (v) {
     v = ""
     raw, e := json_get(doc, path)
     if e != "" || raw == "null" { return }
-    if has_prefix(raw, "\"") { v = json_unquote(raw) } else { v = raw }
+    if has_prefix(raw, "\"") { v = unquote(raw) } else { v = raw }
 }
 
 func valid_user(s) (yes) { yes = len(s) <= 39 && regex_match(s, "^[A-Za-z0-9]([A-Za-z0-9-]*)$") }

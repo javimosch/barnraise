@@ -1,0 +1,173 @@
+// fetch: read the files in scope at a pinned commit through the GitHub API.
+// No git clone and no archive, so nothing from the repository is ever executed
+// or chooses where it is written.
+//
+// Every file is stored as files/NNNN.data and manifest.json maps it to its real
+// path. No name from the repository exists on disk: no traversal, no collision,
+// and no CLAUDE.md, AGENTS.md or .claude/ for a coding agent to load by itself.
+// This does not stop an agent from following text that it reads.
+
+type TreeItem struct { path string  mode string  sha string  size int }
+type Stored struct { stored string  path string  size int  lines int }
+type Skipped struct { path string  why string }
+type Manifest struct { v int  repo string  commit string  files []Stored  skipped []Skipped }
+
+func max_files() (n) { n = 200 }
+func max_file_bytes() (n) { n = 1048576 }
+func max_total_bytes() (n) { n = 2097152 }
+
+func too_big(msg) { die(93, "scope_too_large", msg, []string{"ask the requester for a narrower scope"}) }
+
+func list_tree(base, commit) (items) {
+    info := gh_api(base + "/git/commits/" + commit)
+    if json_field(info, ".sha") != commit { die(105, "github_error", "GitHub returned a different commit", []string{}) }
+    tree := json_field(info, ".tree.sha")
+    if !is_commit(tree) { die(105, "github_error", "the commit has no readable tree", []string{}) }
+    listing := gh_api(base + "/git/trees/" + tree + "?recursive=1")
+    if json_field(listing, ".truncated") != "false" { too_big("the repository is too large to list completely") }
+    raw, e := json_get(listing, ".tree")
+    if e != "" || !has_prefix(raw, "[") { die(105, "github_error", "GitHub returned no file list", []string{}) }
+    items = parse(raw, []TreeItem{})
+}
+
+// in_scope reports whether path falls under item, and marks nothing else.
+func in_scope(path, item) (yes) {
+    if has_suffix(item, "/") { yes = has_prefix(path, item) }
+    else { yes = path == item || has_prefix(path, item + "/") }
+}
+
+// select_files applies the scope, the path rules and the limits before any file
+// is downloaded.
+func select_files(items, scope) (wanted, skipped) {
+    wanted = []TreeItem{}
+    skipped = []Skipped{}
+    hits := make([]int, len(scope))
+    total := 0
+    i := 0
+    while i < len(items) {
+        it := items[i]
+        taken := false
+        j := 0
+        while j < len(scope) {
+            // 040000 is a folder: it is not a file in scope
+            if it.mode != "040000" && in_scope(it.path, scope[j]) {
+                hits[j] = hits[j] + 1
+                taken = true
+            }
+            j = j + 1
+        }
+        if taken {
+            why := bad_path(it.path)
+            if why != "" || has_suffix(it.path, "/") { die(93, "unsafe_path", "the repository has a path barnraise refuses: " + why, []string{}) }
+            if it.mode == "120000" { skipped = append(skipped, Skipped{path: it.path, why: "symlink"}) }
+            else if it.mode == "160000" { skipped = append(skipped, Skipped{path: it.path, why: "submodule"}) }
+            else if it.mode != "100644" && it.mode != "100755" { skipped = append(skipped, Skipped{path: it.path, why: "unknown file type"}) }
+            else {
+                if !is_commit(it.sha) || it.size < 0 { die(105, "github_error", "GitHub returned a damaged file list", []string{}) }
+                if it.size > max_file_bytes() { too_big("a file is larger than 1 MiB: " + it.path) }
+                total = total + it.size
+                wanted = append(wanted, it)
+                if len(wanted) > max_files() { too_big("more than " + str(max_files()) + " files are in scope") }
+                if total > max_total_bytes() { too_big("the files in scope are larger than 2 MiB") }
+            }
+        }
+        i = i + 1
+    }
+    k := 0
+    while k < len(scope) {
+        if hits[k] == 0 { die(92, "not_found", "nothing at this commit matches the scope entry " + scope[k], []string{}) }
+        k = k + 1
+    }
+}
+
+func git_blob_sha(data) (h) {
+    head := bytes_concat(bytes("blob " + str(len(data))), from_hex("00"))
+    h = to_hex(sha1_bytes(bytes_concat(head, data)))
+}
+
+func get_blob(base, it) (data) {
+    r := gh_try([]string{"api", "--method", "GET", base + "/git/blobs/" + it.sha, "--jq", ".content"}, "")
+    if r.code != 0 { gh_fail(r) }
+    data = base64_decode_bytes(r.out)
+    if len(data) != it.size || git_blob_sha(data) != it.sha { die(105, "github_error", "a downloaded file does not match its hash: " + it.path, []string{}) }
+}
+
+// scan returns the number of lines, or -1 for a binary file.
+func scan(data) (lines) {
+    lines = 0
+    n := len(data)
+    i := 0
+    while i < n {
+        c := byte_at(data, i)
+        if c == 0 { lines = -1  return }
+        if c == 10 { lines = lines + 1 }
+        i = i + 1
+    }
+    if n > 0 {
+        if byte_at(data, n - 1) != 10 { lines = lines + 1 }
+    }
+}
+
+func stored_name(n) (s) {
+    s = str(n)
+    while len(s) < 4 { s = "0" + s }
+    s = "files/" + s + ".data"
+}
+
+// remove_job deletes a job folder barnraise made. remove() refuses a folder
+// that still has something in it, so nothing else can be swept away.
+func remove_job(dir) {
+    names := list_dir(dir + "/files")
+    i := 0
+    while i < len(names) {
+        if has_suffix(names[i], ".data") { remove(dir + "/files/" + names[i]) }
+        i = i + 1
+    }
+    remove(dir + "/files")
+    remove(dir + "/manifest.json")
+    remove(dir)
+}
+
+func job_dir(id) (d) { d = home_dir() + "/jobs/" + to_lower(id.owner) + "_" + to_lower(id.repo) + "_" + str(id.number) }
+
+// fetch_job downloads and verifies everything before it writes anything, then
+// moves the finished folder into place.
+func fetch_job(id, commit, scope) (m, dir) {
+    dir = job_dir(id)
+    kind, size, mtime := stat(dir)
+    if kind != 0 { die(94, "local_state", "the job folder already exists: " + dir, []string{}) }
+    base := "repos/" + id.owner + "/" + id.repo
+    wanted, skipped := select_files(list_tree(base, commit), scope)
+    files := []Stored{}
+    contents := []bytes{}
+    i := 0
+    while i < len(wanted) {
+        data := get_blob(base, wanted[i])
+        lines := scan(data)
+        if lines < 0 { skipped = append(skipped, Skipped{path: wanted[i].path, why: "binary"}) }
+        else {
+            files = append(files, Stored{stored: stored_name(len(files) + 1), path: wanted[i].path, size: len(data), lines: lines})
+            contents = append(contents, data)
+        }
+        i = i + 1
+    }
+    if len(files) == 0 { die(93, "nothing_to_review", "the scope holds no readable text files", []string{}) }
+    m = Manifest{v: 1, repo: id.owner + "/" + id.repo, commit: commit, files: files, skipped: skipped}
+    ensure_dir(home_dir())
+    ensure_dir(home_dir() + "/jobs")
+    tmp := dir + ".partial-" + to_hex(rand_bytes(6))
+    ensure_dir(tmp)
+    ensure_dir(tmp + "/files")
+    ok := true
+    j := 0
+    while j < len(files) {
+        if write_file_bytes(tmp + "/" + files[j].stored, contents[j]) < 0 { ok = false }
+        j = j + 1
+    }
+    if write_file(tmp + "/manifest.json", json(m) + "\n") < 0 { ok = false }
+    if ok { ok = pr_rename(tmp, dir) == 0 }
+    if !ok {
+        remove_job(tmp)
+        state_fail("could not write the job folder " + dir)
+    }
+}

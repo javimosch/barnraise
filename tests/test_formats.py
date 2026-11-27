@@ -1,9 +1,9 @@
 """Validators for text written by strangers."""
-import json, os, subprocess, tempfile, unittest
+import json, os, resource, subprocess, tempfile, unittest
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SHA = "a" * 40
-SOURCES = ["framework/json.src", "src/errors.src", "src/proc.src", "src/formats.src",
+SOURCES = ["src/errors.src", "src/proc.src", "src/formats.src",
            "src/gh.src", "tests/lib_probe.src"]
 
 
@@ -129,6 +129,17 @@ class ReviewTest(Probe):
         self.assertIn("more than 50", self.rev(review(findings=[FINDING] * 51))["err"])
         self.assertIn("array", self.rev(review(findings={}))["err"])
         self.assertIn("model", self.rev(review(model=None))["err"])
+
+
+class HostileSizeTest(Probe):
+    """Text from strangers must not make the CLI eat memory."""
+
+    def test_large_escaped_string_in_bounded_memory(self):
+        body = fenced(request(question="\n" * 29000 + "x"))
+        p = subprocess.run([self.bin, "request", self.file(body)], capture_output=True, text=True, timeout=30,
+                           preexec_fn=lambda: resource.setrlimit(resource.RLIMIT_AS, (200 << 20, 200 << 20)))
+        self.assertEqual(p.returncode, 0, p.stderr)
+        self.assertIn("longer", json.loads(p.stdout)["err"])
 
 
 class IdTest(Probe):

@@ -18,7 +18,7 @@ func help_json() (s) {
         "\"trust rm\":{\"args\":[\"user\"],\"auth\":false}," +
         "\"trust ls\":{\"args\":[],\"auth\":false}}," +
         "\"flags\":{\"--json\":\"accepted; output is always JSON\",\"--no-interactive\":\"accepted; barnraise never prompts\",\"--yes\":\"accepted; barnraise never prompts\"}," +
-        "\"exit_codes\":{\"0\":\"success\",\"80\":\"invalid arguments\",\"82\":\"validation\",\"90\":\"gh missing or not logged in\",\"92\":\"not found\",\"93\":\"not eligible\",\"94\":\"local state\",\"105\":\"GitHub error, retry may help\",\"110\":\"internal\"}," +
+        "\"exit_codes\":{\"0\":\"success\",\"80\":\"invalid arguments\",\"82\":\"validation\",\"90\":\"gh missing or not logged in\",\"92\":\"not found\",\"93\":\"not eligible\",\"91\":\"owner not trusted\",\"94\":\"local state\",\"95\":\"conflict\",\"96\":\"daily limit\",\"105\":\"GitHub error, retry may help\",\"110\":\"internal\"}," +
         "\"env\":[\"BARNRAISE_HOME\"]}"
 }
 

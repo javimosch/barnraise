@@ -1,0 +1,96 @@
+// state: files under ~/.barnraise (or $BARNRAISE_HOME). A file that exists but
+// cannot be read or understood is an error, never "empty": treating it as empty
+// would reset the donor's limits.
+
+type Entry struct { ts int  kind string  target string  commit string  digest string  state string  url string }
+type Job struct { target string  commit string }
+
+func state_fail(msg) { die(94, "local_state", msg, []string{}) }
+
+func home_dir() (d) {
+    d = env("BARNRAISE_HOME")
+    if d != "" { return }
+    h := env("HOME")
+    if h == "" { die(94, "local_state", "HOME is not set", []string{"set BARNRAISE_HOME"}) }
+    d = h + "/.barnraise"
+}
+
+func ensure_dir(path) {
+    mkdir(path)
+    kind, size, mtime := stat(path)
+    if kind != 2 { state_fail("cannot create the folder " + path) }
+}
+
+func state_read(path) (data) {
+    data = ""
+    kind, size, mtime := stat(path)
+    if kind == 0 { return }
+    data = read_file(path)
+    if kind != 1 || (data == "" && size > 0) { state_fail("cannot read " + path) }
+}
+
+func state_write(path, data) {
+    ensure_dir(home_dir())
+    tmp := path + ".tmp." + to_hex(rand_bytes(6))
+    if write_file(tmp, data) < 0 { state_fail("cannot write " + path) }
+    if pr_rename(tmp, path) != 0 {
+        remove(tmp)
+        state_fail("cannot replace " + path)
+    }
+}
+
+func state_lock() {
+    ensure_dir(home_dir())
+    rc := pr_lock(home_dir() + "/lock")
+    if rc == -2 { die(95, "busy", "another barnraise is posting right now", []string{"wait for it, then run again"}) }
+    if rc != 0 { state_fail("cannot lock " + home_dir()) }
+}
+
+// ---- ledger: one JSON line per post that happened or may have happened ----
+
+func ledger_path() (p) { p = home_dir() + "/ledger" }
+
+func ledger_read() (entries) {
+    entries = []Entry{}
+    lines := split(state_read(ledger_path()), "\n")
+    i := 0
+    while i < len(lines) {
+        line := lines[i]
+        if line != "" {
+            if !json_valid(line) { state_fail("the ledger is damaged: " + ledger_path()) }
+            e := parse(line, Entry{})
+            if e.ts <= 0 || e.kind == "" || e.target == "" || (e.state != "unknown" && e.state != "posted") { state_fail("the ledger is damaged: " + ledger_path()) }
+            entries = append(entries, e)
+        }
+        i = i + 1
+    }
+}
+
+func ledger_write(entries) {
+    data := ""
+    i := 0
+    while i < len(entries) {
+        data = data + json(entries[i]) + "\n"
+        i = i + 1
+    }
+    state_write(ledger_path(), data)
+}
+
+// ---- the one active job ----
+
+func job_path() (p) { p = home_dir() + "/job" }
+
+func job_read() (job, active) {
+    job = Job{}
+    active = false
+    data := trim(state_read(job_path()))
+    if data == "" { return }
+    if !json_valid(data) { state_fail("the job file is damaged: " + job_path()) }
+    job = parse(data, Job{})
+    if job.target == "" || job.commit == "" { state_fail("the job file is damaged: " + job_path()) }
+    active = true
+}
+
+func job_set(target, commit) { state_write(job_path(), json(Job{target: target, commit: commit}) + "\n") }
+
+func job_clear() { state_write(job_path(), "") }

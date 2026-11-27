@@ -1,0 +1,235 @@
+// post: the only code that writes to GitHub (docs/SCOPE-0.1.md, Posting).
+//
+// A first call returns the exact text and a digest. A second call with that
+// digest posts, if the digest still matches. This guarantees that what is posted
+// is what was previewed. It cannot prove that a person read it.
+//
+// The limits protect the donor's account. They live in local state and in what
+// can be read from GitHub; someone not using barnraise is not bound by them.
+
+type Plan struct { kind string  target string  commit string  title string  body string }
+type Login struct { login string }
+type Remote struct { body string  html_url string  user Login }
+type Result struct { ok bool  version string  posted bool  already bool  kind string  target string  url string }
+type Preview struct { ok bool  version string  posted bool  digest string  preview Plan  next string }
+type IssuePost struct { title string  body string  labels []string }
+type CommentPost struct { body string }
+type Check struct { me string  found Remote  exists bool }
+
+func daily_cap() (n) { n = 3 }
+func max_pages() (n) { n = 10 }
+
+func marker(kind, commit) (m) { m = "<!-- barnraise kind=" + kind + " commit=" + commit + " -->" }
+
+func plan_digest(p) (d) { d = substr(sha256(json(p)), 0, 32) }
+
+func parse_repo(s) (owner, repo, ok) {
+    owner = ""
+    repo = ""
+    ok = false
+    parts := split(s, "/")
+    if len(parts) != 2 { return }
+    if !valid_user(parts[0]) || !valid_repo(parts[1]) { return }
+    owner = parts[0]
+    repo = parts[1]
+    ok = true
+}
+
+// check_plan validates the text and returns it as it will be posted.
+func check_plan(p) (full) {
+    full = p
+    if p.kind != "request" && p.kind != "claim" && p.kind != "review" && p.kind != "release" { die(110, "internal", "unknown kind of post", []string{}) }
+    if !is_commit(p.commit) { die(82, "validation", "not a full commit hash", []string{}) }
+    if trim(p.body) == "" || len(p.body) > 60000 { die(82, "validation", "the text is empty or too long", []string{}) }
+    if unsafe_text(p.body, true) || unsafe_text(p.title, false) { die(82, "validation", "the text has control or direction-override characters", []string{}) }
+    why := mention_risk(p.body)
+    if why == "" { why = mention_risk(p.title) }
+    if why != "" { die(82, "unsafe_text", "the text has " + why + ", which could notify people or hide a mention", []string{"put names and code in `backticks` or a ``` block"}) }
+    if p.kind == "request" {
+        owner, repo, ok := parse_repo(p.target)
+        if !ok { die(82, "validation", "target must be owner/repo", []string{}) }
+        if trim(p.title) == "" || char_count(p.title) > 200 { die(82, "validation", "a request needs a title of at most 200 characters", []string{}) }
+    } else {
+        id, ok := parse_id(p.target)
+        if !ok { die(82, "validation", "target must be owner/repo#number", []string{}) }
+        if p.title != "" { die(110, "internal", "a comment has no title", []string{}) }
+    }
+    full.body = marker(p.kind, p.commit) + "\n" + p.body
+}
+
+func gh_login() (me) {
+    me = to_lower(json_field(gh_api("user"), ".login"))
+    if !valid_user(me) { die(105, "github_error", "cannot tell who gh is logged in as", []string{}) }
+}
+
+// gh_pages reads every item of a list, or fails: a partial read could miss the
+// post that makes this one a duplicate.
+func gh_pages(path) (items) {
+    items = []Remote{}
+    page := 1
+    while page <= max_pages() {
+        body := gh_api(path + "per_page=100&page=" + str(page))
+        if !has_prefix(trim(body), "[") { die(105, "github_error", "expected a list from GitHub", []string{}) }
+        got := parse(body, []Remote{})
+        i := 0
+        while i < len(got) {
+            items = append(items, got[i])
+            i = i + 1
+        }
+        if len(got) < 100 { return }
+        page = page + 1
+    }
+    die(93, "not_eligible", "too many items to check for duplicates", []string{})
+}
+
+// check_target confirms the target may still be posted to, and looks for an
+// earlier post of this kind by the same account.
+func check_target(p) (c) {
+    c = Check{}
+    c.me = gh_login()
+    prefix := "<!-- barnraise kind=" + p.kind + " "
+    // a donor claims and releases a request once; reviews and requests are once per commit
+    if p.kind == "review" || p.kind == "request" { prefix = marker(p.kind, p.commit) }
+    items := []Remote{}
+    if p.kind == "request" {
+        owner, repo, ok := parse_repo(p.target)
+        if to_lower(owner) != c.me { die(93, "not_eligible", "you can only request review of your own repository", []string{}) }
+        info := gh_api("repos/" + owner + "/" + repo)
+        if json_field(info, ".private") != "false" || json_field(info, ".owner.type") != "User" { die(93, "not_eligible", "the repository must be public and owned by a personal account", []string{}) }
+        items = gh_pages("repos/" + owner + "/" + repo + "/issues?state=open&labels=barnraise&")
+    } else {
+        id, ok := parse_id(p.target)
+        if !is_trusted(id.owner) { die(91, "untrusted_owner", id.owner + " is not on your trusted list", []string{"barnraise trust add " + id.owner}) }
+        base := "repos/" + id.owner + "/" + id.repo
+        issue := gh_api(base + "/issues/" + str(id.number))
+        why := eligibility(id.owner, issue, gh_api(base))
+        if why != "" { die(93, "not_eligible", why, []string{}) }
+        items = gh_pages(base + "/issues/" + str(id.number) + "/comments?")
+    }
+    i := 0
+    while i < len(items) {
+        if to_lower(items[i].user.login) == c.me && has_prefix(items[i].body, prefix) {
+            c.found = items[i]
+            c.exists = true
+        }
+        i = i + 1
+    }
+}
+
+// same_slot: two posts that must not both exist.
+func same_slot(e, p) (yes) {
+    yes = e.kind == p.kind && to_lower(e.target) == to_lower(p.target)
+    if p.kind == "review" || p.kind == "request" { yes = yes && e.commit == p.commit }
+}
+
+func check_limits(p, entries) {
+    recent := 0
+    i := 0
+    while i < len(entries) {
+        e := entries[i]
+        if same_slot(e, p) {
+            // an unknown outcome was just checked on GitHub and was not there
+            if e.state == "posted" { die(95, "duplicate", "you already posted this " + p.kind, []string{}) }
+        } else if e.kind == p.kind && e.ts > now() - 86400 {
+            recent = recent + 1
+        }
+        i = i + 1
+    }
+    // releases are bounded by claims: one each per request
+    if p.kind != "release" && recent >= daily_cap() { die(96, "daily_cap", "limit of " + str(daily_cap()) + " " + p.kind + " posts in 24 hours reached", []string{}) }
+    job, active := job_read()
+    if p.kind == "claim" && active { die(95, "job_active", "you already have an active job: " + job.target, []string{"barnraise release " + job.target}) }
+    if (p.kind == "review" || p.kind == "release") && !(active && to_lower(job.target) == to_lower(p.target) && job.commit == p.commit) {
+        die(95, "no_job", "this is not your active job", []string{})
+    }
+}
+
+func without_slot(entries, p) (kept) {
+    kept = []Entry{}
+    i := 0
+    while i < len(entries) {
+        if !same_slot(entries[i], p) { kept = append(kept, entries[i]) }
+        i = i + 1
+    }
+}
+
+// record stores a confirmed post and moves the job along. The job moves first:
+// if we stop in between, running again finds the post and finishes.
+func record(p, entries, digest, url) {
+    // adopting an old post must not touch a job that has moved on since
+    job, active := job_read()
+    mine := active && to_lower(job.target) == to_lower(p.target)
+    if p.kind == "claim" && !active { job_set(p.target, p.commit) }
+    if (p.kind == "review" || p.kind == "release") && mine { job_clear() }
+    ledger_write(append(without_slot(entries, p), Entry{ts: now(), kind: p.kind, target: p.target, commit: p.commit, digest: digest, state: "posted", url: url}))
+}
+
+func print_result(p, url, already) {
+    println(json(Result{ok: true, version: "1.0", posted: true, already: already, kind: p.kind, target: p.target, url: url}))
+}
+
+// definitely_not_posted: GitHub refused, or the request never left.
+func definitely_not_posted(r) (yes) {
+    yes = r.code == -4 || r.code == 127 || r.code == 4
+    if r.code > 0 && regex_match(r.err, "HTTP 4(00|01|03|04|10|22|29)") { yes = true }
+}
+
+func send(p) (r) {
+    if p.kind == "request" {
+        owner, repo, ok := parse_repo(p.target)
+        r = gh_try([]string{"api", "--method", "POST", "repos/" + owner + "/" + repo + "/issues", "--input", "-"}, json(IssuePost{title: p.title, body: p.body, labels: []string{"barnraise"}}))
+    } else {
+        id, ok := parse_id(p.target)
+        r = gh_try([]string{"api", "--method", "POST", "repos/" + id.owner + "/" + id.repo + "/issues/" + str(id.number) + "/comments", "--input", "-"}, json(CommentPost{body: p.body}))
+    }
+}
+
+// post previews when approve is "", otherwise posts. `command` is what the
+// caller ran, for the "run this next" hint.
+func post(plan, approve, command) {
+    p := check_plan(plan)
+    digest := plan_digest(p)
+    if approve != "" {
+        if approve != digest { die(95, "preview_changed", "the text, target or action differs from the preview you approved", []string{command}) }
+        state_lock()
+    }
+    entries := ledger_read()
+    c := check_target(p)
+    if c.exists {
+        // a post whose outcome we never learned: adopt it instead of repeating it
+        i := 0
+        while i < len(entries) {
+            if approve != "" && same_slot(entries[i], p) && entries[i].state == "unknown" && entries[i].digest == digest && trim(c.found.body) == trim(p.body) {
+                record(p, entries, digest, c.found.html_url)
+                print_result(p, c.found.html_url, true)
+                return
+            }
+            i = i + 1
+        }
+        die(95, "duplicate", "GitHub already has your " + p.kind + ": " + c.found.html_url, []string{})
+    }
+    check_limits(p, entries)
+    if approve == "" {
+        println(json(Preview{ok: true, version: "1.0", posted: false, digest: digest, preview: p, next: "Nothing was posted. Show this preview to the user and wait. Then run: " + command + " --approve " + digest}))
+        return
+    }
+    // written before sending, so a crash or timeout still counts and is checked
+    pending := append(without_slot(entries, p), Entry{ts: now(), kind: p.kind, target: p.target, commit: p.commit, digest: digest, state: "unknown", url: ""})
+    ledger_write(pending)
+    r := send(p)
+    if r.code != 0 {
+        if definitely_not_posted(r) {
+            ledger_write(without_slot(pending, p))
+            gh_fail(r)
+        }
+        die(105, "outcome_unknown", "gh failed and the post may or may not exist", []string{command + " --approve " + digest})
+    }
+    url := ""
+    if json_valid(r.out) { url = json_field(r.out, ".html_url") }
+    if url == "" { die(105, "outcome_unknown", "GitHub's answer could not be read", []string{command + " --approve " + digest}) }
+    record(p, pending, digest, url)
+    if p.kind == "request" && !has_label(r.out, "barnraise") {
+        die(93, "label_missing", "the issue was created without the barnraise label: " + url, []string{"add the barnraise label to that issue"})
+    }
+    print_result(p, url, false)
+}

@@ -1,24 +1,10 @@
 // trust: the GitHub users whose requests this donor accepts. Starts empty.
 
-func home_dir() (d) {
-    d = env("BARNRAISE_HOME")
-    if d != "" { return }
-    h := env("HOME")
-    if h == "" { die(94, "local_state", "HOME is not set", []string{"set BARNRAISE_HOME"}) }
-    d = h + "/.barnraise"
-}
-
 func trust_path() (p) { p = home_dir() + "/trusted" }
 
 func trust_list() (users) {
     users = []string{}
-    p := trust_path()
-    kind, size, mtime := stat(p)
-    if kind == 0 { return }
-    data := read_file(p)
-    // never treat an unreadable list as an empty one: it would be overwritten
-    if kind != 1 || (data == "" && size > 0) { die(94, "local_state", "cannot read " + p, []string{}) }
-    lines := split(data, "\n")
+    lines := split(state_read(trust_path()), "\n")
     i := 0
     while i < len(lines) {
         u := trim(lines[i])
@@ -38,15 +24,9 @@ func is_trusted(user) (yes) {
 }
 
 func trust_save(users) {
-    mkdir(home_dir())
-    tmp := trust_path() + ".tmp." + to_hex(rand_bytes(6))
     data := ""
     if len(users) > 0 { data = join(sort(users), "\n") + "\n" }
-    if write_file(tmp, data) < 0 { die(94, "local_state", "cannot write in " + home_dir(), []string{}) }
-    if pr_rename(tmp, trust_path()) != 0 {
-        remove(tmp)
-        die(94, "local_state", "cannot replace " + trust_path(), []string{})
-    }
+    state_write(trust_path(), data)
 }
 
 func print_trust(users) { println("{\"ok\":true,\"version\":\"1.0\",\"trusted\":" + json_strings(users) + "}") }

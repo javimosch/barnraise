@@ -1,0 +1,51 @@
+// markdown: would this text notify anyone? A review is written by an agent that
+// read a stranger's code, and it is posted from the donor's account. Mentions
+// are allowed only inside code. Where telling code from text would need a real
+// Markdown parser, the text is refused instead of guessed at: a block opens only
+// at the left margin, inline code is single backticks paired on one line, and
+// "<" is not allowed outside code (HTML and autolinks bind before backticks).
+
+// fence_len returns the length of a ``` run opening this line (0 if none).
+func fence_len(line) (n) {
+    n = 0
+    i := 0
+    while i < len(line) && i < 3 && charat(line, i) == " " { i = i + 1 }
+    while i < len(line) && charat(line, i) == "`" {
+        n = n + 1
+        i = i + 1
+    }
+    if n < 3 { n = 0 }
+}
+
+func after_fence(line, n) (rest) { rest = substr(line, index(line, "`") + n, len(line)) }
+
+// mention_risk says why `body` may not be posted ("" if it may).
+func mention_risk(body) (why) {
+    why = ""
+    lines := split(body, "\n")
+    open := 0
+    i := 0
+    while i < len(lines) {
+        line := lines[i]
+        n := fence_len(line)
+        if open > 0 {
+            if n >= open && trim(after_fence(line, n)) == "" { open = 0 }
+        } else if n > 0 && has_prefix(line, "```") && !contains(after_fence(line, n), "`") {
+            // an indented fence can sit in a list item and end with it
+            open = n
+        } else {
+            t := trim(line)
+            if has_prefix(t, "~~~") { why = "a ~~~ fence"  return }
+            if contains(line, "\\`") { why = "an escaped backtick"  return }
+            if contains(line, "``") { why = "a run of backticks outside a code block"  return }
+            if (len(split(line, "`")) - 1) % 2 != 0 { why = "an unpaired backtick"  return }
+            plain := regex_replace(line, "`[^`]*`", " ")
+            if contains(plain, "<") || contains(line, "<!--") || has_prefix(t, "<") { why = "HTML or a < outside code"  return }
+            // an autolink or tag can swallow a backtick: "<" before one is refused
+            lt := index(line, "<")
+            if lt >= 0 && index(substr(line, lt, len(line)), "`") >= 0 { why = "a < before a backtick"  return }
+            if regex_match(plain, "(^|[^A-Za-z0-9])@[A-Za-z0-9]") { why = "an @mention outside code"  return }
+        }
+        i = i + 1
+    }
+}

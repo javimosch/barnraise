@@ -77,6 +77,16 @@ func unsafe_text(s, multiline) (bad) {
     }
 }
 
+type Quoted struct { s string }
+
+// unquote decodes a JSON string token (quotes included) from a document that
+// passed json_valid. It uses the built-in parser: framework/json.src's
+// json_unquote takes quadratic time and memory.
+func unquote(raw) (v) {
+    q := parse("{\"s\":" + raw + "}", Quoted{})
+    v = q.s
+}
+
 // text reads a string field of 1..max characters.
 func text(doc, path, max, multiline) (v, err) {
     v = ""
@@ -86,7 +96,7 @@ func text(doc, path, max, multiline) (v, err) {
     if !has_prefix(raw, "\"") { err = path + " must be a string"  return }
     // a NUL would silently cut the string short
     if contains(raw, "\\u0000") { err = path + " must not contain NUL"  return }
-    v = json_unquote(raw)
+    v = unquote(raw)
     if trim(v) == "" { err = path + " must not be empty" }
     else if char_count(v) > max { err = path + " is longer than " + str(max) + " characters" }
     else if unsafe_text(v, multiline) { err = path + " contains control or direction-override characters" }

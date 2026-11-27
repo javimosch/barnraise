@@ -8,6 +8,7 @@ extern "pr" {
     fn pr_stdout() string
     fn pr_stderr() string
     fn pr_rename(string, string) int
+    fn pr_lock(string) int
 }
 
 type Run struct { code int  out string  err string }

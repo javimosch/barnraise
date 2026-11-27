@@ -8,6 +8,7 @@
 #include <poll.h>
 #include <signal.h>
 #include <stdio.h>
+#include <sys/file.h>
 #include <stdlib.h>
 #include <string.h>
 #include <sys/wait.h>
@@ -157,3 +158,12 @@ static char* pr_stderr(void) { return pr_e.b ? pr_e.b : pr_empty; }
 
 /* machin has no rename builtin; state files are replaced atomically with it */
 static long long pr_rename(const char* from, const char* to) { return rename(from, to) ? -1 : 0; }
+
+/* One poster at a time. The lock is held until the process exits.
+ * (machin's mkdir succeeds on an existing folder, so it cannot be the lock.) */
+static long long pr_lock(const char* path) {
+    int fd = open(path, O_RDWR | O_CREAT | O_CLOEXEC | O_NOFOLLOW, 0600);
+    if (fd < 0) return -1;
+    if (flock(fd, LOCK_EX | LOCK_NB)) { close(fd); return -2; }
+    return 0;
+}

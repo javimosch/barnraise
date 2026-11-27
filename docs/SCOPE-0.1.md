@@ -74,16 +74,28 @@ that a person read it: an agent can run both steps. The skill tells the agent to
 show the preview and wait. All public wording must keep that distinction.
 
 - One active job per donor.
-- A daily cap on reviews, 3 by default. Claim and release comments follow their
-  own review and are never repeated for the same request.
+- Requests, claims and reviews are each capped at 3 per rolling 24 hours. Claims
+  are capped too, or claim and release could be repeated without end.
+- A donor claims and releases a given request once.
 - No second review of the same request and commit.
+- Duplicates are checked in local state and in the comments on GitHub. If the
+  list is too long to read completely, nothing is posted.
+- A post whose outcome is unknown (a timeout) counts toward the cap. Running the
+  same approval again adopts it if GitHub has it, and posts it if not.
+- **No `@mentions` outside code**, so a manipulated review cannot notify people
+  from the donor's account. Where telling code from text is not certain, the post
+  is refused: code blocks must start at the left margin, inline code uses single
+  backticks paired on one line, and `<` is not allowed outside code. This was
+  spot-checked against GitHub's renderer, which is evidence and not proof.
 - The CLI posts only through `gh`.
 - Limits live in local state and on what the CLI can read from GitHub. A donor
   can get around them by not using the CLI.
 
 ## Claims
 
-A claim is a comment with an expiry, 4 hours by default. The earliest unexpired,
+A claim is a comment that lasts 4 hours, counted from the time GitHub records for
+it. The text holds no timestamp, so the preview does not change between the two
+calls. The earliest unexpired,
 unreleased claim wins. After posting a claim, `give` reads the comments again and
 backs off if it lost. `submit` re-checks the claim.
 
@@ -95,13 +107,16 @@ backs off if it lost. `submit` re-checks the claim.
 - Reject absolute paths, `..`, `.git` and control characters.
 - Cap the file count and total size; fail rather than truncate.
 - Write files without execute permission.
-- **Rename everything:** every file gets a `.data` suffix, and a leading dot in
-  any path part is replaced. A manifest maps stored names to real paths.
+- Skip binary files, and report them.
+- Check every file against its git blob hash. Write nothing unless all pass.
+- Caps: 200 files, 1 MiB per file, 2 MiB in total.
+- **No repository name reaches the disk:** files are stored as
+  `files/0001.data` and so on, and `manifest.json` maps each to its real path.
 
-The renaming is there because coding agents load files such as `AGENTS.md`,
-`CLAUDE.md` or `.claude/` automatically. Renaming every file avoids keeping a
-list of names that would go stale. It lowers that risk. It does not stop an agent
-from following text that it reads.
+Coding agents load files such as `AGENTS.md`, `CLAUDE.md` or `.claude/`
+automatically. Numbered names need no list of risky names, and also rule out path
+traversal and collisions. This lowers the risk. It does not stop an agent from
+following text that it reads.
 
 ## Running `gh` safely (first task)
 
@@ -132,7 +147,7 @@ command for it until v0.2.
 ## Done when
 
 - [ ] `ask` to `submit` works end to end on a real public repository of ours
-- [ ] Tests show hostile input cannot reach a shell, write outside the job
+- [x] Tests show hostile input cannot reach a shell, write outside the job
       folder, or keep an auto-loaded file name
 - [ ] Tests cover a lost claim, an expired claim, a changed preview, the daily
       cap and a duplicate review
