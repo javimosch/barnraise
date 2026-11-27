@@ -61,7 +61,8 @@ ask before installing.
 
 ### Install it yourself
 
-Linux x86_64, OpenSSL 3 and a logged-in [`gh`](https://cli.github.com). The
+Linux x86_64 with glibc 2.34 or later, OpenSSL 3 and a logged-in
+[`gh`](https://cli.github.com). The
 commands, with a checksum check, are in the
 [release notes](docs/releases/v0.1.0.md#install).
 

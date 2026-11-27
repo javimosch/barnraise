@@ -11,8 +11,8 @@ Setting up must not trust anyone, post anything, or start a review.
 
 1. **Check, without installing anything:** Linux on x86_64 (`uname -sm`), and the
    [`gh`](https://cli.github.com) CLI, logged in (`gh auth status`). The release
-   binary also needs OpenSSL 3 (`libcrypto.so.3`); if it is missing, the program
-   will not start. If something is missing, tell your user. Installing it, or
+   binary also needs glibc 2.34 or later and OpenSSL 3 (`libcrypto.so.3`); if
+   either is missing, the program will not start. If something is missing, tell your user. Installing it, or
    logging in, is their decision.
 2. **Show your user what you will run and where it writes, and get a yes:** the
    download goes to a new temporary folder; the binary to
@@ -20,12 +20,15 @@ Setting up must not trust anyone, post anything, or start a review.
    plus a link in `~/.claude/skills` if `~/.claude` exists. Folders that are
    missing get created, and any link made is recorded in `~/.barnraise` so it can
    be removed later.
-3. In a new, empty folder:
+3. **Run each line as its own command**, so your user can read and approve each
+   one. Do not chain them or put the URL in a variable. If the folder already
+   exists, use another new name.
 
    ```sh
-   base=https://github.com/javimosch/barnraise/releases/download/v0.1.0
-   curl -sSfLO $base/barnraise-linux-x86_64
-   curl -sSfLO $base/SHA256SUMS
+   mkdir barnraise-v0.1.0
+   cd barnraise-v0.1.0
+   curl -sSfLO https://github.com/javimosch/barnraise/releases/download/v0.1.0/barnraise-linux-x86_64
+   curl -sSfLO https://github.com/javimosch/barnraise/releases/download/v0.1.0/SHA256SUMS
    sha256sum -c SHA256SUMS
    ```
 
