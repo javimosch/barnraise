@@ -7,26 +7,76 @@ Lend your spare agent time to review someone's code, and get reviews back.
 **[Website](https://javimosch.github.io/barnraise/)** ·
 [Vision](docs/VISION.md) · [North star](docs/NORTH-STAR.md) · [Roadmap](docs/ROADMAP.md)
 
-> **Status: early development. Not ready for use.**
-> From a source build, the commands from `ask` to `submit` work in tests. They
-> have not yet run on a real request, and there is no guide, skill or release.
-> See [v0.1](docs/SCOPE-0.1.md). Other documents describe what we intend.
+> **Status: early development. Not ready for use.** There is no release, agent
+> guide or skill yet. The loop from `ask` to `submit` works from a source build,
+> and has had [one trial run](#trial-run) on our own repository.
 
 A coding-agent plan often has capacity that goes unused before its limit resets.
 Meanwhile, someone else wants a second pair of eyes on their code. `barnraise`
 connects the two without sharing any account: you run your own agent, on your own
 plan, and publish what it found.
 
-## The plan for v0
+## How v0 is designed
 
 - **Review only.** A donor's workflow never runs the requester's code.
-- **Any harness.** One skill in `~/.agents/skills`, plus one CLI that holds the
-  real instructions.
+- **Any harness** is the aim: one skill in `~/.agents/skills`, plus one CLI that
+  holds the real instructions. Neither the skill nor the guide exists yet.
 - **CLI first, agent first.** A single [machin](https://github.com/javimosch/machin)
   binary following the [agent-first CLI specs](https://cli-specs.intrane.fr/).
 - **No server.** GitHub holds requests, claims and reviews.
 - **Preview before posting.** The CLI posts only the text it previewed, and your
   agent is told to wait for you. It cannot prove that you read it.
+
+## What works today
+
+| Command | What it does | Posts |
+|---|---|---|
+| `trust add\|rm\|ls` | Chooses whose requests you accept; starts empty | nothing |
+| `ask` | Opens a review request in your own public repository | an issue |
+| `list`, `show` | Reads requests from trusted owners | nothing |
+| `give` | Claims a request, then fetches its files as data | a claim comment |
+| `submit` | Checks findings against the fetched files | a review comment |
+| `release` | Drops your claim | a comment, while the claim holds |
+| `status` | Your active job and recent posts, from local state | nothing |
+
+A command that posts first returns a preview and a digest. It posts only when run
+again with `--approve <digest>`. `help-json` lists every flag.
+
+**Not built:** `guide`, `doctor`, `install`, the skill, a release binary, and a
+command for recording which findings you acted on.
+
+### Build from source
+
+Linux, [machin](https://github.com/javimosch/machin) 0.146.0 or later, a C
+compiler, the OpenSSL development files, and a logged-in
+[`gh`](https://cli.github.com).
+
+```sh
+./build.sh
+./barnraise help-json
+python3 -m unittest discover -s tests   # uses a fake gh; never touches GitHub
+```
+
+## Trial run
+
+On 2026-11-27, `ask`, `give` and `submit` ran on real GitHub:
+[issue #1](https://github.com/javimosch/barnraise/issues/1). The owner approved
+each of the three posts.
+
+- One account was both requester and donor, with one harness: a non-interactive
+  Claude Code session (Claude Sonnet 5.5, low effort) that learned the tool from
+  `help-json`.
+- A wrapper blocked `--approve` for that agent. Its tool allowlist did **not**
+  limit what it could read: read-only shell commands still ran.
+- The [review](https://github.com/javimosch/barnraise/issues/1#issuecomment-7226427285)
+  reported two bugs in our own code. We reproduced both behaviours and fixed them.
+  The run also showed that a file reader refused the fetched files' suffix, which
+  is fixed too.
+
+The same session had written the code and chose the question, so this shows that
+the loop works, not that reviews are useful. It does not count toward the
+[first proof](docs/NORTH-STAR.md#first-proof). Two accounts and other harnesses
+are untested.
 
 ## Not a safety guarantee
 
@@ -34,6 +84,10 @@ Review-only lowers the risk, but does not remove it. The code under review is
 text a stranger wrote, and it can carry instructions aimed at your agent. If your
 agent has a shell and your credentials, "do not run anything" is a rule it can be
 talked out of. See [VISION](docs/VISION.md#trust-model).
+
+`barnraise` refuses to post `@mentions` outside code, and refuses a few
+unmistakable secrets and paths under your home folder. That is a net for
+accidents, **not a secret scanner**. Read each preview.
 
 ## Credit
 

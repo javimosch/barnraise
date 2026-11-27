@@ -1,6 +1,7 @@
 # Vision
 
-> Nothing described here is built yet.
+> This is the intent. The [README](../README.md#what-works-today) says what is
+> built; the skill, guide, installer and `doctor` are not.
 
 A barn raising is neighbours spending a day on one person's barn, knowing the
 favour goes around. `barnraise` is that for software, with agent time.
@@ -34,7 +35,7 @@ where they do look.
 4. `submit` checks the format and returns the exact text as a preview. The
    agent is told to wait for the donor. A second, approving call posts **one
    review comment** on the request.
-5. The requester marks which findings they acted on.
+5. The requester marks which findings they acted on (by hand for now).
 
 ## Principles
 

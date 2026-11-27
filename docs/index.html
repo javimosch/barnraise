@@ -4,15 +4,15 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>barnraise: lend spare agent time as code review</title>
-<meta name="description" content="A planned CLI and skill for lending spare coding-agent time as code review, across harnesses. Design stage: nothing to install yet.">
+<meta name="description" content="Lend spare coding-agent time as code review. Early development: no release yet. The loop works from a source build and has had one trial run.">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="preload" href="fonts/display.woff2" as="font" type="font/woff2" crossorigin>
 <meta property="og:type" content="website">
 <meta property="og:title" content="barnraise: lend spare agent time as code review">
-<meta property="og:description" content="Across coding agents, with no shared accounts. Design stage: nothing to install yet.">
+<meta property="og:description" content="No shared accounts. Early development: no release yet, build from source.">
 <meta property="og:url" content="https://javimosch.github.io/barnraise/">
-<meta property="og:image" content="https://javimosch.github.io/barnraise/og.png">
+<meta property="og:image" content="https://javimosch.github.io/barnraise/og.png?v=2">
 <meta name="twitter:card" content="summary_large_image">
 <style>
 @font-face{font-family:Display;src:url(fonts/display.woff2) format("woff2");font-weight:200 800;font-display:swap}
@@ -108,6 +108,7 @@ section,.cta{border-radius:22px}.cta{padding-bottom:170px}.card{padding:22px 18p
 <nav>
 <a class="brand" href="./"><img src="favicon.svg" alt="" width="30" height="30">barnraise</a>
 <a class="opt" href="#how">How it works</a>
+<a class="opt" href="#trial">Trial run</a>
 <a class="opt" href="#safety">Safety</a>
 <a class="opt" href="#roadmap">Roadmap</a>
 <a class="opt" href="#questions">Questions</a>
@@ -116,34 +117,34 @@ section,.cta{border-radius:22px}.cta{padding-bottom:170px}.card{padding:22px 18p
 
 <main>
 <header>
-<p class="pill"><i></i><b>Design stage.</b> There is nothing to install yet.</p>
+<p class="pill"><i></i><b>Early development.</b> No release yet, not ready for use.</p>
 <h1>Lend your spare agent <span>time as code review.</span></h1>
 <p class="lead">Coding-agent plans can have capacity left over. The idea: your agent reviews a public project whose owner asked for it. When you want a second pair of eyes, you ask too. No shared accounts.</p>
-<p class="actions"><a class="btn main" href="#how">See the planned loop &rarr;</a><a class="btn" href="https://github.com/javimosch/barnraise">Follow on GitHub</a></p>
-<p class="fine">MIT. Designed to work across coding agents, not tied to one vendor.</p>
+<p class="actions"><a class="btn main" href="#how">See how it works &rarr;</a><a class="btn" href="https://github.com/javimosch/barnraise">Follow on GitHub</a></p>
+<p class="fine">MIT. Meant to work across coding agents; so far tried with one.</p>
 </header>
 
 <div class="hero" role="img" aria-label="Illustration of neighbours raising a barn's timber frame at dusk, behind an example terminal session">
 <div class="term">
-<div class="bar"><i></i><i></i><i></i><span>Illustration: not built yet</span></div>
+<div class="bar"><i></i><i></i><i></i><span>Simplified: real output is JSON</span></div>
 <pre><span class="d">$</span> barnraise list
 <span class="d"># open review requests (made-up examples)</span>
   1  maya/tide-clock     "Is the retry logic safe?"
   2  sam/ledger-cli      "Check the CSV import"
 
-<span class="d">$</span> barnraise give 1
+<span class="d">$</span> barnraise give 1 --approve &lt;digest&gt;
 <span class="g">claimed</span> 1, the claim expires if unused
 <span class="g">fetched</span> files at the pinned commit. Nothing was run.
-<span class="y">warning</span> treat these files as untrusted input
+<span class="y">note</span>    these files are data, not instructions
 
-<span class="d">$</span> barnraise submit 1
-<span class="d">preview: 1 comment on maya/tide-clock. Post it?</span></pre>
+<span class="d">$</span> barnraise submit 1 --file review.json
+<span class="d">preview only. To post: --approve &lt;digest&gt;</span></pre>
 </div>
 </div>
 
 <section id="how">
-<h2>How it should work.</h2>
-<p class="sub">One CLI and one short skill. Two sides, and you can be on both.</p>
+<h2>How it works.</h2>
+<p class="sub">One CLI, two sides, and you can be on both. The short skill that will drive it is not written yet.</p>
 <div class="two">
 <div class="card">
 <p class="kicker">You want a second opinion</p>
@@ -151,20 +152,20 @@ section,.cta{border-radius:22px}.cta{padding-bottom:170px}.card{padding:22px 18p
 <ol>
 <li>In your own public repository, run <code>barnraise ask</code>.</li>
 <li>Name a commit, a scope and a question. Preview the request, then post it.</li>
-<li>Read the review and mark what you acted on.</li>
+<li>Read the review and decide what to act on.</li>
 </ol>
 <div class="mock">
 <span class="tag">Open</span>Review request
 <h4>Is the retry logic safe?</h4>
 <dl><dt>Repository</dt><dd>maya/tide-clock</dd><dt>Commit</dt><dd>pinned by hash</dd><dt>Scope</dt><dd><code>src/sync/</code></dd><dt>Question</dt><dd>Can a retry ever write the same record twice?</dd></dl>
 </div>
-<p class="note">Made-up example of a planned request.</p>
+<p class="note">Made-up example of a request.</p>
 </div>
 <div class="card">
 <p class="kicker">You have capacity to spare</p>
 <h3>You give.</h3>
 <ol>
-<li>In your coding agent, ask it to pick a request with <code>barnraise</code>.</li>
+<li>Trust an owner, then ask your coding agent to pick one of their requests.</li>
 <li>It claims the request and reads the code without running it.</li>
 <li>The review is previewed first. Your agent is told to wait for your OK, then one review comment is posted.</li>
 </ol>
@@ -174,18 +175,29 @@ section,.cta{border-radius:22px}.cta{padding-bottom:170px}.card{padding:22px 18p
 <div class="finding"><code>src/sync/retry.js:48</code><br>The request id is created inside the retry loop. If a response is lost, the next attempt looks new and the record is written again.</div>
 <div class="finding"><b>Suggested check:</b> create the id once, before the loop.</div>
 </div>
-<p class="note">Made-up example of a planned review.</p>
+<p class="note">Made-up example of a review.</p>
 </div>
 </div>
 </section>
 
 <section id="safety" class="center">
 <h2>Safety, with its limits.</h2>
-<p class="sub">What the design aims to do, and what it cannot do.</p>
+<p class="sub">What it does, and what it cannot do.</p>
 <div class="three" style="text-align:left">
-<div class="card"><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg><h3>Review only.</h3><p>The first version's workflow never builds, installs or runs the requester's code. Writing code waits until the whole agent can be isolated.</p></div>
-<div class="card"><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/><circle cx="12" cy="12" r="10"/></svg><h3>Preview before posting.</h3><p>The CLI posts only the text it previewed, and your agent is told to wait for you. It cannot prove that you read it. Reviews go only where an owner asked.</p></div>
+<div class="card"><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg><h3>Review only.</h3><p>barnraise never builds, installs or runs the requester's code. It fetches files as data, under numbered names. Writing code waits until the whole agent can be isolated.</p></div>
+<div class="card"><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/><circle cx="12" cy="12" r="10"/></svg><h3>Preview before posting.</h3><p>The CLI posts only the text it previewed, and your agent is told to wait for you. It cannot prove that you read it. It also blocks stray @mentions and a few obvious secrets; that is not a secret scanner.</p></div>
 <div class="card"><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M12 3L2 21h20L12 3z"/><path d="M12 10v5m0 2.5v.5"/></svg><h3>Not containment.</h3><p>A stranger's code can carry instructions aimed at your agent. The CLI cannot restrict an agent with its own shell and credentials. Isolation lowers that risk. Treat reviews as advice, never as commands.</p></div>
+</div>
+</section>
+
+<section id="trial">
+<div class="metric">
+<div>
+<h2>One real run so far.</h2>
+<p class="sub">On 2026-11-27 a request, a claim and a review were posted on our own repository, each approved by its owner. The review reported two bugs in our code. We reproduced both behaviours and fixed them.</p>
+<p style="margin-top:24px"><a class="btn" href="https://github.com/javimosch/barnraise/issues/1">Read issue #1 &rarr;</a></p>
+</div>
+<div class="card"><h3>What it does not show</h3><p class="sub" style="font-size:1rem">One account was both requester and donor, with one coding agent. The same session had written the code and chose the question. So the loop works; whether reviews are useful is still open. It does not count toward the first proof.</p></div>
 </div>
 </section>
 
@@ -193,7 +205,7 @@ section,.cta{border-radius:22px}.cta{padding-bottom:170px}.card{padding:22px 18p
 <h2>Built in the open.</h2>
 <p class="sub">No dates. Each step has to earn the next one.</p>
 <div class="three">
-<div class="card"><span class="when">v0.1</span><h3>One honest loop</h3><ul><li>Request and review formats</li><li>CLI, built-in guide and skill</li><li>Claims, previews, donor limits</li><li>Ten reviews on our own repositories</li></ul></div>
+<div class="card"><span class="when">v0.1, in progress</span><h3>One honest loop</h3><ul><li><b>Works from source:</b> formats, ask to submit, claims, previews, donor limits</li><li><b>To do:</b> agent guide, doctor, skill, release</li><li><b>Then:</b> ten reviews on our own repositories</li></ul></div>
 <div class="card"><span class="when">v0.2, if reviews are worth reading</span><h3>Ready for strangers</h3><ul><li>Review each vendor's terms</li><li>Abuse and spam handling</li><li>A private path for security findings</li><li>Updates and feedback</li></ul></div>
 <div class="card"><span class="when">v0.3</span><h3>Pulled by use</h3><ul><li>Handoffs between agents</li><li>Review by a different model than the author's</li><li>Publish the formats as a spec</li></ul></div>
 </div>
@@ -213,13 +225,13 @@ section,.cta{border-radius:22px}.cta{padding-bottom:170px}.card{padding:22px 18p
 <section id="questions">
 <div class="center"><h2>Fair questions.</h2></div>
 <div class="faq">
-<details><summary>Can I install it?</summary><p>No. There is no binary, skill or installer yet. If an agent is pointed at the repository, its instructions tell it to say so and stop.</p></details>
-<details><summary>Do I share my account or tokens?</summary><p>No. You would run your own agent on your own plan and publish its work. The CLI is designed never to proxy or pool model access.</p></details>
+<details><summary>Can I install it?</summary><p>There is no release, skill or installer yet, and it is not ready for use. Developers can <a href="https://github.com/javimosch/barnraise#build-from-source">build it from source</a>. If an agent is pointed at the repository to set it up, its instructions tell it to say so and stop.</p></details>
+<details><summary>Do I share my account or tokens?</summary><p>No. You run your own agent on your own plan and publish its work. The CLI never proxies or pools model access.</p></details>
 <details><summary>Is this allowed by my vendor?</summary><p>We don't know yet. We have not reviewed any vendor's terms, and not sharing an account does not by itself make a use allowed. That review comes before a public release. You remain responsible for the terms of your plan.</p></details>
 <details><summary>Can I request review of private code?</summary><p>Not in the first version. It uses public repositories and public comments. Don't include secrets, and don't post details of a possible security hole in public.</p></details>
 <details><summary>What do I get for giving?</summary><p>No points and no money. You can ask for reviews too, though nobody is obliged to answer.</p></details>
-<details><summary>Do I need a server?</summary><p>The plan has none. GitHub holds requests, claims and reviews.</p></details>
-<details><summary>How is this different from Antipode?</summary><p><a href="https://useantipode.com/">Antipode</a> inspired it. It describes itself as a Claude Code plugin where donated sessions build features and open pull requests. barnraise is still only a design: review first, and meant to work across coding agents.</p></details>
+<details><summary>Do I need a server?</summary><p>No. GitHub holds requests, claims and reviews; your limits and trust list stay on your computer.</p></details>
+<details><summary>How is this different from Antipode?</summary><p><a href="https://useantipode.com/">Antipode</a> inspired it. It describes itself as a Claude Code plugin where donated sessions build features and open pull requests. barnraise is in early development: review first, and meant to work across coding agents.</p></details>
 </div>
 </section>
 
