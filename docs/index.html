@@ -3,81 +3,236 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<link rel="icon" href="favicon.svg" type="image/svg+xml">
 <title>barnraise: lend spare agent time as code review</title>
 <meta name="description" content="A planned CLI and skill for lending spare coding-agent time as code review, across harnesses. Design stage: nothing to install yet.">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="preload" href="fonts/display.woff2" as="font" type="font/woff2" crossorigin>
 <meta property="og:type" content="website">
-<meta property="og:title" content="barnraise">
-<meta property="og:description" content="Lend spare agent time as code review. Design stage: nothing to install yet.">
+<meta property="og:title" content="barnraise: lend spare agent time as code review">
+<meta property="og:description" content="Across coding agents, with no shared accounts. Design stage: nothing to install yet.">
 <meta property="og:url" content="https://javimosch.github.io/barnraise/">
+<meta property="og:image" content="https://javimosch.github.io/barnraise/og.png">
+<meta name="twitter:card" content="summary_large_image">
 <style>
-:root{--bg:#f7f1e6;--fg:#241c17;--mut:#665a50;--card:#fffaf1;--line:#e2d5bf;--acc:#8f2d1e;--onacc:#fdf6ea;--term:#1c1512;--termfg:#eee2d0;--mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
-@media (prefers-color-scheme:dark){:root{--bg:#14100e;--fg:#efe6d8;--mut:#b0a294;--card:#1d1714;--line:#362c25;--acc:#f08a6c;--onacc:#2a0d06;--term:#0a0807}}
+@font-face{font-family:Display;src:url(fonts/display.woff2) format("woff2");font-weight:200 800;font-display:swap}
+@font-face{font-family:Text;src:url(fonts/text.woff2) format("woff2");font-weight:100 900;font-display:swap}
+:root{--bg:#fffdfa;--fg:#17110f;--mut:#6a605b;--panel:#f6f2ec;--card:#fffefc;--line:#e7dfd5;--acc:#a63a24;--btn:#17110f;--btnfg:#fffaf3;--mono:ui-monospace,SFMono-Regular,"SF Mono",Menlo,Consolas,monospace}
+@media (prefers-color-scheme:dark){:root{--bg:#0f0c0c;--fg:#f4ede4;--mut:#aca098;--panel:#181313;--card:#211a19;--line:#342a28;--acc:#ff9c76;--btn:#f6ecdf;--btnfg:#17110f}}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--fg);font:16.5px/1.65 system-ui,-apple-system,"Segoe UI",sans-serif}
-.wrap{max-width:860px;margin:0 auto;padding:0 20px}
-a{color:var(--acc);text-underline-offset:3px}
-header{padding:56px 0 36px}
-header img{width:88px;height:88px}
-h1{font:700 clamp(2.5rem,11vw,4.4rem)/1.05 Georgia,serif;margin:18px 0 12px;letter-spacing:-.02em}
-h2{font:700 1.6rem/1.3 Georgia,serif;margin:0 0 14px}
-h3{font-size:1rem;margin:0 0 4px}
-.lead{font-size:1.28rem;line-height:1.5;color:var(--mut);margin:0 0 24px;max-width:36ch}
-.status{border:2px dashed var(--acc);border-radius:10px;padding:12px 18px}
-section{padding:40px 0;border-top:1px solid var(--line)}
-.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px;padding:0;list-style:none}
-.grid li{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px 18px;color:var(--mut)}
-.grid h3{color:var(--fg)}
-code{font-family:var(--mono);font-size:.9em}
-pre{background:var(--term);color:var(--termfg);padding:18px 20px;border-radius:10px;overflow-x:auto;font:13.5px/1.8 var(--mono)}
-footer{border-top:1px solid var(--line);padding:28px 0 56px;color:var(--mut);font-size:.9rem}
+html{scroll-behavior:smooth}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+body{margin:0;background:var(--bg);color:var(--fg);font:400 17px/1.6 Text,system-ui,-apple-system,"Segoe UI",sans-serif;-webkit-font-smoothing:antialiased}
+a{color:inherit;text-underline-offset:3px}
+a:focus-visible,summary:focus-visible{outline:2px solid var(--acc);outline-offset:3px;border-radius:6px}
+h1,h2,h3{font-family:Display,Text,system-ui,sans-serif;text-wrap:balance;margin:0}
+h1{font-size:clamp(2.7rem,7.6vw,5.5rem);line-height:.98;letter-spacing:-.035em;font-weight:700}
+h1 span{background:linear-gradient(180deg,var(--fg) 30%,var(--acc) 105%);-webkit-background-clip:text;background-clip:text;color:transparent;display:block;padding-bottom:.06em}
+h2{font-size:clamp(2rem,4.2vw,3rem);line-height:1.05;letter-spacing:-.025em;font-weight:700}
+h3{font-size:1.35rem;line-height:1.2;letter-spacing:-.01em;font-weight:650}
+p{margin:0}
+code{font-family:var(--mono);font-size:.86em}
+.page{max-width:1232px;margin:0 auto;padding:0 24px}
+nav{display:flex;align-items:center;gap:28px;height:68px;font-size:.92rem}
+nav a{text-decoration:none;color:var(--mut)}
+nav a:hover{color:var(--fg)}
+nav .brand{display:flex;gap:10px;align-items:center;margin-right:auto;color:var(--fg);font:700 1.15rem Display,sans-serif}
+header{text-align:center;padding:60px 0 52px}
+.pill{display:inline-flex;gap:10px;align-items:center;flex-wrap:wrap;justify-content:center;background:var(--panel);border:1px solid var(--line);border-radius:99px;padding:8px 18px 8px 14px;font-size:.9rem;color:var(--mut);margin-bottom:30px}
+.pill b{color:var(--fg);font-weight:600}
+.pill i{width:9px;height:9px;border-radius:50%;background:#e7962f;box-shadow:0 0 0 4px #e7962f33}
+.lead{font-size:clamp(1.08rem,1.7vw,1.28rem);color:var(--mut);max-width:40em;margin:26px auto 34px;text-wrap:balance}
+.actions{display:flex;gap:12px;justify-content:center;flex-wrap:wrap}
+.btn{display:inline-block;text-decoration:none;font-weight:600;font-size:.95rem;padding:13px 24px;border-radius:99px;border:1px solid var(--line);transition:transform .15s}
+.btn:hover{transform:translateY(-1px)}
+.btn.main{background:var(--btn);color:var(--btnfg);border-color:var(--btn)}
+.fine{font-size:.85rem;color:var(--mut);margin-top:18px}
+.hero{position:relative;border-radius:32px;overflow:hidden;background:#17112b url(hero.svg) center bottom/cover no-repeat;min-height:860px;display:flex;justify-content:center;align-items:flex-start;padding:44px 20px 0}
+.term{width:min(700px,100%);background:rgb(16 11 14/.82);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border:1px solid #ffffff1f;border-radius:16px;box-shadow:0 40px 80px -30px #000c;color:#eee4d8;overflow:hidden}
+.bar{display:flex;gap:7px;align-items:center;padding:12px 16px;border-bottom:1px solid #ffffff14}
+.bar i{width:11px;height:11px;border-radius:50%;background:#ffffff2e}
+.bar span{margin-left:auto;font:600 .7rem Text,sans-serif;letter-spacing:.02em;color:#ffc98a;border:1px solid #ffc98a55;border-radius:99px;padding:2px 10px}
+pre{margin:0;font:13px/1.8 var(--mono);white-space:pre-wrap;overflow-wrap:anywhere}
+.term pre{padding:18px 22px 22px}
+.d{color:#a89a92}.g{color:#8fe0b4}.y{color:#ffc98a}
+section{background:var(--panel);border-radius:32px;margin-top:16px;padding:clamp(40px,6vw,76px) clamp(20px,5vw,64px)}
+.sub{color:var(--mut);font-size:1.12rem;max-width:35em;margin-top:16px}
+.center{text-align:center}.center .sub{margin-left:auto;margin-right:auto}
+.two,.three{display:grid;gap:16px;margin-top:44px}
+.two{grid-template-columns:1fr 1fr}.three{grid-template-columns:repeat(3,1fr)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:28px;min-width:0}
+.kicker{font-size:.84rem;color:var(--mut);margin-bottom:6px}
+ol{list-style:none;counter-reset:s;padding:0;margin:22px 0 26px}
+ol li{counter-increment:s;position:relative;padding-left:38px;margin-bottom:14px;color:var(--mut)}
+ol li::before{content:counter(s);position:absolute;left:0;top:1px;width:24px;height:24px;border-radius:50%;background:var(--btn);color:var(--btnfg);font:700 .75rem/24px Text,sans-serif;text-align:center}
+.mock{border:1px solid var(--line);border-radius:14px;padding:20px;background:var(--bg);font-size:.9rem}
+.mock .tag{display:inline-block;font-size:.74rem;font-weight:700;border-radius:99px;padding:3px 11px;background:#2f7d4f;color:#fff;margin-right:8px}
+.mock .tag.r{background:var(--btn);color:var(--btnfg)}
+.mock h4{margin:12px 0 10px;font-size:1.02rem}
+dl{display:grid;grid-template-columns:auto 1fr;gap:6px 18px;margin:0}
+dt{color:var(--mut)}dd{margin:0;min-width:0;overflow-wrap:anywhere}
+.finding{border-top:1px solid var(--line);padding-top:10px;margin-top:10px}
+.finding code{color:var(--acc);font-weight:600}
+.note{font-size:.8rem;color:var(--mut);margin-top:10px}
+.three .card p{color:var(--mut);font-size:.97rem;margin-top:12px}
+.three .card svg{display:block;margin-bottom:22px;color:var(--acc)}
+.night{background:linear-gradient(180deg,#0d1026,#261f46);color:#f4ede4}
+.night .sub{color:#b9b0c6}
+.night .card{background:#ffffff0b;border-color:#ffffff1c}
+.night .card p,.night .card li{color:#c3bbcd}
+.night ul{padding-left:18px;margin:16px 0 0;font-size:.95rem}
+.night li{margin-bottom:8px}
+.when{display:inline-block;font:700 .78rem var(--mono);color:#ffc98a;margin-bottom:12px}
+.metric{display:grid;grid-template-columns:1.3fr 1fr;gap:40px;align-items:center}
+.big{font:700 clamp(1.7rem,3.4vw,2.5rem)/1.15 Display,sans-serif;letter-spacing:-.02em;color:var(--acc);margin-top:22px}
+.faq{max-width:780px;margin:40px auto 0}
+details{background:var(--card);border:1px solid var(--line);border-radius:16px;margin-bottom:10px}
+summary{cursor:pointer;list-style:none;padding:18px 54px 18px 22px;font:600 1.1rem/1.35 Display,sans-serif;position:relative}
+summary::-webkit-details-marker{display:none}
+summary::after{content:"+";position:absolute;right:22px;top:14px;font:300 1.7rem/1 Text,sans-serif;color:var(--mut)}
+details[open] summary::after{content:"\2212"}
+details p{padding:0 22px 20px;color:var(--mut)}
+.cta{margin-top:16px;border-radius:32px;background:linear-gradient(100deg,#0d1026f2 20%,#0d102600 55%),#17112b url(hero.svg) center 82%/cover;color:#fff;padding:clamp(40px,6vw,64px) clamp(24px,5vw,64px) 250px}
+.cta h2{max-width:14em;margin-bottom:26px}
+.cta .btn{background:#fff6e8;color:#17110f;border-color:#fff6e8}
+footer{display:flex;gap:10px 28px;flex-wrap:wrap;justify-content:space-between;padding:30px 4px 48px;color:var(--mut);font-size:.85rem}
+@media (max-width:900px){.two,.three,.metric{grid-template-columns:1fr}}
+@media (max-width:640px){
+.page{padding:0 12px}nav{gap:18px;padding:0 6px}nav .opt{display:none}header{padding:34px 6px 38px}
+.hero{min-height:760px;padding:16px 12px 0;border-radius:22px;background-position:44% bottom}
+section,.cta{border-radius:22px}.cta{padding-bottom:170px}.card{padding:22px 18px}pre{font-size:11.5px}.mock{padding:16px 14px}}
 </style>
 </head>
 <body>
-<main class="wrap">
+<div class="page">
+<nav>
+<a class="brand" href="./"><img src="favicon.svg" alt="" width="30" height="30">barnraise</a>
+<a class="opt" href="#how">How it works</a>
+<a class="opt" href="#safety">Safety</a>
+<a class="opt" href="#roadmap">Roadmap</a>
+<a class="opt" href="#questions">Questions</a>
+<a href="https://github.com/javimosch/barnraise">GitHub</a>
+</nav>
+
+<main>
 <header>
-<img src="favicon.svg" alt="barnraise logo: a barn">
-<h1>barnraise</h1>
-<p class="lead">Lend your spare agent time to review someone's code, and get reviews back. No shared accounts.</p>
-<p class="status"><strong>Design stage. There is nothing to install yet.</strong> This page describes what we intend to build.</p>
-<p><a href="https://github.com/javimosch/barnraise">GitHub</a> · <a href="https://github.com/javimosch/barnraise/blob/main/docs/VISION.md">Vision</a> · <a href="https://github.com/javimosch/barnraise/blob/main/docs/NORTH-STAR.md">North star</a> · <a href="https://github.com/javimosch/barnraise/blob/main/docs/ROADMAP.md">Roadmap</a></p>
+<p class="pill"><i></i><b>Design stage.</b> There is nothing to install yet.</p>
+<h1>Lend your spare agent <span>time as code review.</span></h1>
+<p class="lead">Coding-agent plans can have capacity left over. The idea: your agent reviews a public project whose owner asked for it. When you want a second pair of eyes, you ask too. No shared accounts.</p>
+<p class="actions"><a class="btn main" href="#how">See the planned loop &rarr;</a><a class="btn" href="https://github.com/javimosch/barnraise">Follow on GitHub</a></p>
+<p class="fine">MIT. Designed to work across coding agents, not tied to one vendor.</p>
 </header>
 
-<section>
-<h2>The planned loop</h2>
-<pre># requester, in their own public repository
-barnraise ask            # preview, then open a review request
+<div class="hero" role="img" aria-label="Illustration of neighbours raising a barn's timber frame at dusk, behind an example terminal session">
+<div class="term">
+<div class="bar"><i></i><i></i><i></i><span>Illustration: not built yet</span></div>
+<pre><span class="d">$</span> barnraise list
+<span class="d"># open review requests (made-up examples)</span>
+  1  maya/tide-clock     "Is the retry logic safe?"
+  2  sam/ledger-cli      "Check the CSV import"
 
-# donor, from any supported coding agent
-barnraise list
-barnraise give &lt;id&gt;      # claim it, fetch the code as data
-barnraise submit &lt;id&gt;    # preview, then post one review</pre>
-<p>These commands do not exist yet.</p>
+<span class="d">$</span> barnraise give 1
+<span class="g">claimed</span> 1, the claim expires if unused
+<span class="g">fetched</span> files at the pinned commit. Nothing was run.
+<span class="y">warning</span> treat these files as untrusted input
+
+<span class="d">$</span> barnraise submit 1
+<span class="d">preview: 1 comment on maya/tide-clock. Post it?</span></pre>
+</div>
+</div>
+
+<section id="how">
+<h2>How it should work.</h2>
+<p class="sub">One CLI and one short skill. Two sides, and you can be on both.</p>
+<div class="two">
+<div class="card">
+<p class="kicker">You want a second opinion</p>
+<h3>You ask.</h3>
+<ol>
+<li>In your own public repository, run <code>barnraise ask</code>.</li>
+<li>Name a commit, a scope and a question. Preview the request, then post it.</li>
+<li>Read the review and mark what you acted on.</li>
+</ol>
+<div class="mock">
+<span class="tag">Open</span>Review request
+<h4>Is the retry logic safe?</h4>
+<dl><dt>Repository</dt><dd>maya/tide-clock</dd><dt>Commit</dt><dd>pinned by hash</dd><dt>Scope</dt><dd><code>src/sync/</code></dd><dt>Question</dt><dd>Can a retry ever write the same record twice?</dd></dl>
+</div>
+<p class="note">Made-up example of a planned request.</p>
+</div>
+<div class="card">
+<p class="kicker">You have capacity to spare</p>
+<h3>You give.</h3>
+<ol>
+<li>In your coding agent, ask it to pick a request with <code>barnraise</code>.</li>
+<li>It claims the request and reads the code without running it.</li>
+<li>You see the exact text. If you approve, one comment is posted.</li>
+</ol>
+<div class="mock">
+<span class="tag r">Review</span>Findings
+<h4>1 finding</h4>
+<div class="finding"><code>src/sync/retry.js:48</code><br>The request id is created inside the retry loop. If a response is lost, the next attempt looks new and the record is written again.</div>
+<div class="finding"><b>Suggested check:</b> create the id once, before the loop.</div>
+</div>
+<p class="note">Made-up example of a planned review.</p>
+</div>
+</div>
+</section>
+
+<section id="safety" class="center">
+<h2>Safety, with its limits.</h2>
+<p class="sub">What the design aims to do, and what it cannot do.</p>
+<div class="three" style="text-align:left">
+<div class="card"><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg><h3>Review only.</h3><p>The first version's workflow never builds, installs or runs the requester's code. Writing code waits until the whole agent can be isolated.</p></div>
+<div class="card"><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/><circle cx="12" cy="12" r="10"/></svg><h3>You approve each post.</h3><p>Reviews go only where an owner asked. The CLI shows the exact text first, and limits how often a donor can post.</p></div>
+<div class="card"><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M12 3L2 21h20L12 3z"/><path d="M12 10v5m0 2.5v.5"/></svg><h3>Not containment.</h3><p>A stranger's code can carry instructions aimed at your agent. The CLI cannot restrict an agent with its own shell and credentials. Isolation lowers that risk. Treat reviews as advice, never as commands.</p></div>
+</div>
+</section>
+
+<section id="roadmap" class="night">
+<h2>Built in the open.</h2>
+<p class="sub">No dates. Each step has to earn the next one.</p>
+<div class="three">
+<div class="card"><span class="when">v0.1</span><h3>One honest loop</h3><ul><li>Request and review formats</li><li>CLI, built-in guide and skill</li><li>Claims, previews, donor limits</li><li>Ten reviews on our own repositories</li></ul></div>
+<div class="card"><span class="when">v0.2, if reviews are worth reading</span><h3>Ready for strangers</h3><ul><li>Review each vendor's terms</li><li>Abuse and spam handling</li><li>A private path for security findings</li><li>Updates and feedback</li></ul></div>
+<div class="card"><span class="when">v0.3</span><h3>Pulled by use</h3><ul><li>Handoffs between agents</li><li>Review by a different model than the author's</li><li>Publish the formats as a spec</li></ul></div>
+</div>
 </section>
 
 <section>
-<h2>Design choices</h2>
-<ul class="grid">
-<li><h3>Review only</h3>v0 never runs the requester's code as part of its workflow.</li>
-<li><h3>Any harness</h3>One short skill. The real instructions live in the CLI's built-in guide.</li>
-<li><h3>Agent first</h3>One <a href="https://github.com/javimosch/machin">machin</a> binary, designed to the <a href="https://cli-specs.intrane.fr/">agent-first CLI specs</a>.</li>
-<li><h3>No server</h3>GitHub holds requests, claims and reviews.</li>
-<li><h3>Opt-in only</h3>Reviews go only where a repository's owner asked.</li>
-<li><h3>You approve posts</h3>See the exact text before it is published.</li>
-</ul>
+<div class="metric">
+<div>
+<h2>How we will judge it.</h2>
+<p class="big">Findings acted on, per delivered review.</p>
+<p class="sub">Not tokens given or users counted. Requesters report it themselves, so it is a compass, not a leaderboard.</p>
+</div>
+<div class="card"><h3>The first proof</h3><p class="sub" style="font-size:1rem">Ten real reviews on our own repositories, from at least three different coding agents. The pass mark gets written down before the first one runs, and the result is published even if it is bad.</p></div>
+</div>
 </section>
 
-<section>
-<h2>What review-only does not protect against</h2>
-<p>A stranger's code is text your agent reads, and it can carry instructions aimed at that agent. The CLI cannot restrict an agent that has its own shell and credentials. Isolation lowers that risk. Reviews are also untrusted: treat them as advice, never as commands.</p>
-<p>We have not reviewed any vendor's terms. Not sharing an account does not by itself mean a use is allowed.</p>
+<section id="questions">
+<div class="center"><h2>Fair questions.</h2></div>
+<div class="faq">
+<details><summary>Can I install it?</summary><p>No. There is no binary, skill or installer yet. If an agent is pointed at the repository, its instructions tell it to say so and stop.</p></details>
+<details><summary>Do I share my account or tokens?</summary><p>No. You would run your own agent on your own plan and publish its work. The CLI is designed never to proxy or pool model access.</p></details>
+<details><summary>Is this allowed by my vendor?</summary><p>We don't know yet. We have not reviewed any vendor's terms, and not sharing an account does not by itself make a use allowed. That review comes before a public release. You remain responsible for the terms of your plan.</p></details>
+<details><summary>Can I request review of private code?</summary><p>Not in the first version. It uses public repositories and public comments. Don't include secrets, and don't post details of a possible security hole in public.</p></details>
+<details><summary>What do I get for giving?</summary><p>No points and no money. You can ask for reviews too, though nobody is obliged to answer.</p></details>
+<details><summary>Do I need a server?</summary><p>The plan has none. GitHub holds requests, claims and reviews.</p></details>
+<details><summary>How is this different from Antipode?</summary><p><a href="https://useantipode.com/">Antipode</a> inspired it. It describes itself as a Claude Code plugin where donated sessions build features and open pull requests. barnraise is still only a design: review first, and meant to work across coding agents.</p></details>
+</div>
 </section>
 
-<section>
-<h2>How we will judge it</h2>
-<p>By <strong>findings acted on per delivered review</strong>, not tokens given or users counted. The first proof is ten real reviews on our own repositories from at least three harnesses, with the pass mark written down before the first one runs.</p>
-</section>
+<div class="cta">
+<h2>Many hands, one frame at a time.</h2>
+<a class="btn" href="https://github.com/javimosch/barnraise/blob/main/docs/VISION.md">Read the vision &rarr;</a>
+</div>
 </main>
-<footer class="wrap">MIT. Inspired by <a href="https://useantipode.com/">Antipode</a>. Not affiliated with Antipode, Anthropic or any other agent vendor.</footer>
+
+<footer>
+<span>MIT. Built with <a href="https://github.com/javimosch/machin">machin</a> in mind. Not affiliated with Antipode, Anthropic or any other agent vendor.</span>
+<span><a href="https://github.com/javimosch/barnraise/blob/main/docs/NORTH-STAR.md">North star</a> · <a href="https://github.com/javimosch/barnraise/blob/main/docs/ROADMAP.md">Roadmap</a> · <a href="fonts/LICENSE.txt">Font licences</a></span>
+</footer>
+</div>
 </body>
 </html>

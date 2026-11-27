@@ -1,3 +1,5 @@
+<p align="center"><img src="docs/icon.svg" width="112" height="112" alt="barnraise logo: a timber barn frame"></p>
+
 # barnraise
 
 Lend your spare agent time to review someone's code, and get reviews back.
