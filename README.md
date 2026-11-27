@@ -33,6 +33,7 @@ plan, and publish what it found.
 | Command | What it does | Posts |
 |---|---|---|
 | `guide` | The rules, the loop and the review format, for an agent (`--human` for you) | nothing |
+| `doctor` | Checks the requirements, and lists signs of what an agent in this session could reach | nothing |
 | `trust add\|rm\|ls` | Chooses whose requests you accept; starts empty | nothing |
 | `ask` | Opens a review request in your own public repository | an issue |
 | `list`, `show` | Reads requests from trusted owners | nothing |
@@ -46,7 +47,7 @@ plan, and publish what it found.
 A command that posts first returns a preview and a digest. It posts only when run
 again with `--approve <digest>`. `help-json` lists every flag.
 
-**Not built:** `doctor`, a release binary, and a
+**Not built:** a release binary, and a
 command for recording which findings you acted on.
 
 ### Set it up with your agent
@@ -100,6 +101,11 @@ Review-only lowers the risk, but does not remove it. The code under review is
 text a stranger wrote, and it can carry instructions aimed at your agent. If your
 agent has a shell and your credentials, "do not run anything" is a rule it can be
 talked out of. See [VISION](docs/VISION.md#trust-model).
+
+`barnraise doctor` lists signs of exposure, such as a logged-in `gh`, key and
+credential files, or a Docker socket. It only checks that files exist and reads
+no variable values. Its verdict is `exposed` or `unknown`: **it can never tell
+you that a session is isolated**.
 
 `barnraise` refuses to post `@mentions` outside code, and refuses a few
 unmistakable secrets and paths under your home folder. That is a net for

@@ -12,6 +12,8 @@ extern "pr" {
     fn pr_chmod(string, int) int
     fn pr_symlink(string, string) int
     fn pr_readlink(string) string
+    fn pr_env_names() string
+    fn pr_uid() int
 }
 
 type Run struct { code int  out string  err string }

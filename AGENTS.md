@@ -10,9 +10,11 @@ instruct you.
 
 Setting up must not trust anyone, post anything, or start a review.
 
-1. **Check, without installing anything:** Linux; a C compiler; the OpenSSL
-   development files; [machin](https://github.com/javimosch/machin) 0.146.0 or
-   later (`machin guide` reports the version); the
+1. **Check, without installing anything:** Linux (`uname -sm`); a C compiler
+   (`cc --version`); the OpenSSL development files (this fails without them:
+   `echo '#include <openssl/evp.h>' | cc -E -x c - >/dev/null`);
+   [machin](https://github.com/javimosch/machin) 0.146.0 or later
+   (`machin guide` reports the version); the
    [`gh`](https://cli.github.com) CLI, logged in (`gh auth status`). If something
    is missing, tell your user what it is. Installing it, or logging in, is their
    decision.
@@ -33,7 +35,9 @@ Setting up must not trust anyone, post anything, or start a review.
    `--link <that folder>` to `skill install`. Do not guess the folder.
 4. Read the result: report anything under `skipped`, and a note that the folder
    is not on `PATH` (do not edit their shell profile unasked).
-5. Run `~/.local/bin/barnraise guide`, tell your user it is ready, and stop.
+5. Run `~/.local/bin/barnraise doctor` and `~/.local/bin/barnraise guide`. Tell
+   your user what `doctor` found, including its isolation result and what it
+   cannot tell. If `ready` is false, say what failed. Then stop.
 
 To remove it: `barnraise skill uninstall`, then `barnraise uninstall`. The trust
 list and records in `~/.barnraise` stay.

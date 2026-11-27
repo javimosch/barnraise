@@ -179,3 +179,21 @@ static char* pr_readlink(const char* path) {
     pr_link[n < 0 ? 0 : n] = 0;
     return pr_link;
 }
+
+/* doctor reports the NAMES of environment variables, one per line. Values are
+ * never copied. machin can read one variable but cannot list them. */
+extern char** environ;
+static char pr_names[65536];
+static char* pr_env_names(void) {
+    size_t n = 0;
+    for (char** e = environ; e && *e; e++) {
+        const char* eq = strchr(*e, '=');
+        size_t len = eq ? (size_t)(eq - *e) : strlen(*e);
+        if (!eq || !(*e)[len + 1]) continue; /* empty: nothing to expose */
+        if (n + len + 2 > sizeof pr_names) break;
+        memcpy(pr_names + n, *e, len); n += len; pr_names[n++] = '\n';
+    }
+    pr_names[n] = 0;
+    return pr_names;
+}
+static long long pr_uid(void) { return (long long)geteuid(); }

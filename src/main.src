@@ -14,6 +14,7 @@ func help_json() (s) {
         "\"commands\":{" +
         "\"help-json\":{\"args\":[],\"auth\":false}," +
         "\"guide\":{\"args\":[],\"auth\":false,\"flags\":[\"--human\"]}," +
+        "\"doctor\":{\"args\":[],\"auth\":false}," +
         "\"install\":{\"args\":[],\"auth\":false,\"flags\":[\"--prefix <folder>\"]}," +
         "\"uninstall\":{\"args\":[],\"auth\":false,\"flags\":[\"--prefix <folder>\"]}," +
         "\"skill install\":{\"args\":[],\"auth\":false,\"flags\":[\"--link <skills folder>\"]}," +
@@ -96,6 +97,11 @@ func main() {
             if values[given[k]] == "" && (given[k] == "--approve" || given[k] == "--prefix" || given[k] == "--link") { usage_die(given[k] + " needs a value") }
         }
         k = k + 1
+    }
+    if verb == "doctor" {
+        if len(pos) != 0 { usage_die("doctor takes no arguments") }
+        cmd_doctor()
+        return
     }
     if verb == "install" || verb == "uninstall" {
         if len(pos) != 0 { usage_die(verb + " takes no arguments") }

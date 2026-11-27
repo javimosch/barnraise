@@ -27,7 +27,7 @@ All print JSON by default and follow the output spec.
 
 | Command | Does | Posts to GitHub |
 |---|---|---|
-| `doctor` | Checks `gh`, its login, the skill links, and what it can tell about isolation | no |
+| `doctor` | Checks `gh`, its login, local state, the installed binary and skill links; reports build requirements; lists signs of exposure. Verdict `exposed` or `unknown`, never "isolated". Exits 0 whenever it could run; `ready` says the result | no |
 | `trust add\|rm\|ls` | Edits the trusted-owner list | no |
 | `ask` | Builds a request from `--repo`, `--commit`, `--scope`, `--question` and an optional `--title`; checks the commit and scope on GitHub | an issue, after approval |
 | `list`, `show` | Reads open requests from trusted owners | no |

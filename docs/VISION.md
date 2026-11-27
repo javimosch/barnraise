@@ -1,7 +1,7 @@
 # Vision
 
 > This is the intent. The [README](../README.md#what-works-today) says what is
-> built; `doctor` and a release are not.
+> built; there is no release yet.
 
 A barn raising is neighbours spending a day on one person's barn, knowing the
 favour goes around. `barnraise` is that for software, with agent time.

@@ -1,0 +1,216 @@
+// doctor: are the requirements met, and what could an agent in this session
+// reach? It changes nothing and posts nothing, and it reports instead of
+// stopping, so one broken thing does not hide the others.
+//
+// About isolation it NEVER says "isolated": from inside a program that cannot be
+// established. It reports signs of exposure, or "unknown". It only asks whether
+// a file exists; it opens none, and prints no value of any variable.
+
+type Item struct { name string  status string  detail string  fix string }
+type Isolation struct { verdict string  container string  reachable []string  cannot_tell []string  advice string }
+type Doctor struct { ok bool  version string  ready bool  checks []Item  isolation Isolation }
+
+func item(name, status, detail, fix) (it) { it = Item{name: name, status: status, detail: detail, fix: fix} }
+
+func first_line(s) (line) {
+    parts := split(trim(s), "\n")
+    line = parts[0]
+    if unsafe_text(line, false) { line = "(unreadable output)" }
+    if len(line) > 120 { line = substr(line, 0, 120) }
+}
+
+// ---- needed to run ----
+
+func check_gh() (items) {
+    items = []Item{}
+    v := run([]string{"gh", "--version"}, "", 15000)
+    if v.code != 0 {
+        items = append(items, item("gh", "fail", "the gh CLI was not found or does not run", "install it: https://cli.github.com (the user's decision)"))
+        return
+    }
+    items = append(items, item("gh", "ok", first_line(v.out), ""))
+    r := gh_try([]string{"api", "--method", "GET", "user"}, "")
+    login := ""
+    if r.code == 0 && json_valid(r.out) { login = json_field(r.out, ".login") }
+    if valid_user(login) { items = append(items, item("gh login", "ok", "posts would appear as " + login, "")) }
+    else if r.code == 4 || contains(r.err, "HTTP 401") { items = append(items, item("gh login", "fail", "gh is not logged in", "ask the user to run: gh auth login")) }
+    else { items = append(items, item("gh login", "fail", "cannot reach GitHub as a logged-in user: " + first_line(r.err), "check the network and gh auth status")) }
+}
+
+// state_problem is like the checks in state.src, without stopping.
+func state_problem(path, json_lines) (why) {
+    why = ""
+    kind, size, mtime := stat(path)
+    if kind == 0 { return }
+    data := read_file(path)
+    if kind != 1 || data == "" { why = path + " is empty or not a readable file"  return }
+    if !json_lines { return }
+    lines := split(data, "\n")
+    i := 0
+    while i < len(lines) {
+        if trim(lines[i]) != "" && !json_valid(lines[i]) { why = path + " is damaged" }
+        i = i + 1
+    }
+}
+
+func check_state() (items) {
+    why := state_problem(ledger_path(), true)
+    if why == "" { why = state_problem(job_path(), true) }
+    if why == "" { why = state_problem(trust_path(), false) }
+    if why != "" {
+        items = []Item{item("local state", "fail", why, "show this to the user; do not delete state yourself, it holds the posting limits")}
+        return
+    }
+    users := trust_list()
+    trusted := str(len(users)) + " trusted owner(s)"
+    status := "ok"
+    fix := ""
+    if len(users) == 0 {
+        status = "info"
+        fix = "only when the user names someone: barnraise trust add <user>"
+    }
+    items = []Item{item("local state", "ok", "readable, in " + home_dir(), ""), item("trust list", status, trusted, fix)}
+}
+
+// ---- installation ----
+
+func check_binary() (it) {
+    target := user_home() + "/.local/bin/barnraise"
+    if !present(target) { it = item("installed binary", "info", "nothing at " + target, "barnraise install")  return }
+    here := read_file_bytes("/proc/self/exe")
+    there := read_file_bytes(target)
+    if to_hex(sha256_bytes(here)) != to_hex(sha256_bytes(there)) { it = item("installed binary", "warn", target + " differs from the running program", "run install from the version you want")  return }
+    if !on_path(user_home() + "/.local/bin") { it = item("installed binary", "warn", target + " is installed but its folder is not on PATH", "use the full path, or the user can add it to PATH")  return }
+    it = item("installed binary", "ok", target, "")
+}
+
+func check_skill() (items) {
+    dir := skill_dir()
+    file := dir + "/SKILL.md"
+    items = []Item{}
+    if !present(file) {
+        items = append(items, item("skill", "info", "not installed", "barnraise skill install"))
+        return
+    }
+    text := read_file(file)
+    if !contains(text, skill_marker()) { items = append(items, item("skill", "warn", file + " was not written by barnraise", "")) }
+    else if text != skill_text() { items = append(items, item("skill", "warn", "the skill file differs from this version's", "barnraise skill install")) }
+    else { items = append(items, item("skill", "ok", file, "")) }
+    paths := recorded_links()
+    claude := user_home() + "/.claude/skills/barnraise"
+    if dir_there(user_home() + "/.claude") && !listed(paths, claude) { paths = append(paths, claude) }
+    i := 0
+    while i < len(paths) {
+        if is_symlink(paths[i]) && pr_readlink(paths[i]) == dir { items = append(items, item("skill link", "ok", paths[i], "")) }
+        else { items = append(items, item("skill link", "warn", paths[i] + " does not point to the skill", "barnraise skill install, adding --link for a folder of another harness")) }
+        i = i + 1
+    }
+}
+
+// ---- needed only to build from source ----
+
+func check_build() (items) {
+    items = []Item{}
+    m := run([]string{"machin", "guide"}, "", 20000)
+    version := regex_groups(m.out, "\"version\": *\"([0-9]+\\.[0-9]+\\.[0-9]+)\"")
+    if m.code == 0 && len(version) == 2 { items = append(items, item("build: machin", "info", "machin " + version[1] + " (0.146.0 or later is needed)", "")) }
+    else { items = append(items, item("build: machin", "info", "machin not found", "needed only to build from source")) }
+    c := run([]string{"cc", "--version"}, "", 15000)
+    if c.code != 0 {
+        items = append(items, item("build: C compiler", "info", "cc not found", "needed only to build from source"))
+        items = append(items, item("build: OpenSSL headers", "info", "cannot check without a C compiler", ""))
+        return
+    }
+    items = append(items, item("build: C compiler", "info", first_line(c.out), ""))
+    h := run([]string{"cc", "-E", "-x", "c", "-"}, "#include <openssl/evp.h>\n", 20000)
+    if h.code == 0 { items = append(items, item("build: OpenSSL headers", "info", "found", "")) }
+    else { items = append(items, item("build: OpenSSL headers", "info", "not found", "needed only to build from source: install the OpenSSL development package")) }
+}
+
+// ---- isolation ----
+
+func secret_looking(name) (yes) { yes = regex_match(to_upper(name), "TOKEN|SECRET|PASSWORD|PASSWD|API_?KEY|ACCESS_KEY|PRIVATE_KEY|CREDENTIAL") }
+
+func container_sign() (sign) {
+    sign = ""
+    if present("/.dockerenv") { sign = "/.dockerenv exists" }
+    else if present("/run/.containerenv") { sign = "/run/.containerenv exists" }
+    else if env("container") != "" { sign = "the 'container' variable is set" }
+}
+
+func exposures(logged_in) (found) {
+    found = []string{}
+    h := user_home()
+    if logged_in { found = append(found, "a logged-in gh: an agent here could use that GitHub account directly, without barnraise") }
+    keys_found := []string{}
+    names := list_dir(h + "/.ssh")
+    i := 0
+    while i < len(names) {
+        if has_prefix(names[i], "id_") && !has_suffix(names[i], ".pub") { keys_found = append(keys_found, names[i]) }
+        i = i + 1
+    }
+    if len(keys_found) > 0 { found = append(found, str(len(keys_found)) + " file(s) in ~/.ssh named like a private key") }
+    files := []string{".aws/credentials", ".netrc", ".git-credentials", ".npmrc", ".pypirc", ".docker/config.json", ".kube/config", ".config/gh/hosts.yml", ".config/gcloud/credentials.db"}
+    j := 0
+    while j < len(files) {
+        if present(h + "/" + files[j]) { found = append(found, "~/" + files[j] + " exists (not opened)") }
+        j = j + 1
+    }
+    vars := split(pr_env_names(), "\n")
+    secret := []string{}
+    k := 0
+    while k < len(vars) {
+        if vars[k] != "" && secret_looking(vars[k]) && !unsafe_text(vars[k], false) { secret = append(secret, vars[k]) }
+        k = k + 1
+    }
+    if len(secret) > 0 { found = append(found, "environment variables with secret-looking names (values not read): " + join(sort(secret), ", ")) }
+    if env("SSH_AUTH_SOCK") != "" { found = append(found, "an SSH agent socket (SSH_AUTH_SOCK)") }
+    if present("/var/run/docker.sock") { found = append(found, "/var/run/docker.sock exists: access to it would be close to root") }
+    if pr_uid() == 0 { found = append(found, "running as root") }
+}
+
+func isolation_report(logged_in) (iso) {
+    found := exposures(logged_in)
+    verdict := "unknown"
+    if len(found) > 0 { verdict = "exposed" }
+    sign := container_sign()
+    if sign == "" { sign = "no sign of a container (a virtual machine or separate user would not show here)" }
+    iso = Isolation{verdict: verdict, container: sign, reachable: found,
+        cannot_tell: []string{
+            "which files your agent can read or commands it can run: that is set by its harness. A tool allowlist may not limit reading",
+            "what the network allows",
+            "whether a container or virtual machine has your files or keys mounted into it",
+            "credentials kept in places or under names this check does not look for",
+            "whether a person reads each preview"},
+        advice: "This is never proof of isolation, and an empty list is not either. Before reviewing a stranger's code, use a container or a separate user with no keys, and only the GitHub access the review needs. Tell your user this result."}
+}
+
+func append_all(into, more) (out) {
+    out = into
+    i := 0
+    while i < len(more) {
+        out = append(out, more[i])
+        i = i + 1
+    }
+}
+
+func cmd_doctor() {
+    checks := check_gh()
+    logged_in := false
+    i := 0
+    while i < len(checks) {
+        if checks[i].name == "gh login" && checks[i].status == "ok" { logged_in = true }
+        i = i + 1
+    }
+    checks = append_all(checks, check_state())
+    checks = append(checks, check_binary())
+    checks = append_all(checks, check_skill())
+    checks = append_all(checks, check_build())
+    ready := true
+    j := 0
+    while j < len(checks) {
+        if checks[j].status == "fail" { ready = false }
+        j = j + 1
+    }
+    println(json(Doctor{ok: true, version: "1.0", ready: ready, checks: checks, isolation: isolation_report(logged_in)}))
+}
