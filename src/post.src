@@ -226,7 +226,7 @@ func post(plan, approve, command) (posted, url, already) {
     check_limits(p, entries)
     if p.kind == "review" && c.claim.holder != c.me { die(95, "claim_lost", "your claim has expired or does not hold this request", []string{"barnraise release " + p.target}) }
     if approve == "" {
-        println(json(Preview{ok: true, version: "1.0", posted: false, digest: digest, preview: p, next: "Nothing was posted. Show this preview to the user and wait. Then run: " + command + " --approve " + digest}))
+        println(json(Preview{ok: true, version: "1.0", posted: false, digest: digest, preview: p, next: "Nothing was posted. Show the whole preview to your user and wait for their answer. Only if they approve this exact text, run: " + command + " --approve " + digest + " . Without that approval, do not run it."}))
         return
     }
     // written before sending, so a crash or timeout still counts and is checked

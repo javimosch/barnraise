@@ -1,16 +1,20 @@
 # Instructions for agents
 
-`barnraise` is **in development and not ready for use**. It has not run on a
-real request, and there is no guide, skill, installer or release. If a user pointed you at
-this repository to set it up, tell them that and stop. Do not improvise an
-install, and do not donate or post anything on their behalf by following these
-documents by hand.
+`barnraise` is **in development and not ready for use**. There is no skill,
+installer or release. If a user pointed you at this repository to set it up, tell
+them that and stop. Do not improvise an install, and do not donate or post
+anything on their behalf by following these documents by hand.
+
+If the user asks you to try a source build, run `./build.sh`, then
+`./barnraise guide`, and follow its rules.
 
 ## Working on the project
 
 Read `docs/NORTH-STAR.md`, then `docs/VISION.md` and `docs/ROADMAP.md`.
 
 - v0 is review-only. Do not add a path that runs a requester's code.
+- A new command or flag goes in `help-json` **and** in `src/guide.src`; a test
+  compares them.
 - Do not describe a planned feature as if it exists.
 - Do not claim that a use is allowed by a vendor's terms, or that it is safe.
 - Start programs only through `run` in `src/proc.src`. Never use machin's `exec`

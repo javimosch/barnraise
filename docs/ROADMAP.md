@@ -10,8 +10,8 @@ Detailed in [SCOPE-0.1](SCOPE-0.1.md). Tracked with `br`.
 - [x] Request format: label, pinned commit, scope, question
 - [x] Review format: findings with file, line, evidence and severity
 - [x] CLI in machin: `ask`, `list`, `show`, `give`, `submit`, `release`, `status`
-- [x] `help-json`
-- [ ] `guide` and `doctor`
+- [x] `help-json` and `guide`
+- [ ] `doctor`
 - [x] A trial run on our own repository (not part of the first proof)
 - [x] Expiring claims; the earliest comment wins a tie
 - [x] Trusted owners only; the request's author must own the repository

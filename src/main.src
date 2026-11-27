@@ -10,9 +10,10 @@ func content_version() (v) {
 }
 
 func help_json() (s) {
-    s = "{\"version\":" + json(semver()) + ",\"output\":\"json\",\"status\":\"in development: the loop from ask to submit works from a source build; there is no guide, skill or release yet, and it has not run on a real request\"," +
+    s = "{\"version\":" + json(semver()) + ",\"output\":\"json\",\"status\":\"in development: the loop from ask to submit works from a source build; there is no skill or release yet. Read the guide before using it\"," +
         "\"commands\":{" +
         "\"help-json\":{\"args\":[],\"auth\":false}," +
+        "\"guide\":{\"args\":[],\"auth\":false,\"flags\":[\"--human\"]}," +
         "\"version\":{\"args\":[],\"auth\":false}," +
         "\"trust add\":{\"args\":[\"user\"],\"auth\":true}," +
         "\"trust rm\":{\"args\":[\"user\"],\"auth\":false}," +
@@ -26,7 +27,7 @@ func help_json() (s) {
         "\"show\":{\"args\":[\"owner/repo#number\"],\"auth\":true}}," +
         "\"flags\":{\"--json\":\"accepted; output is always JSON\",\"--no-interactive\":\"accepted; barnraise never prompts\",\"--yes\":\"accepted; barnraise never prompts\"}," +
         "\"exit_codes\":{\"0\":\"success\",\"80\":\"invalid arguments\",\"82\":\"validation\",\"90\":\"gh missing or not logged in\",\"92\":\"not found\",\"93\":\"not eligible\",\"91\":\"owner not trusted\",\"94\":\"local state\",\"95\":\"conflict\",\"96\":\"daily limit\",\"105\":\"GitHub error, retry may help\",\"110\":\"internal\"}," +
-        "\"env\":[\"BARNRAISE_HOME\"]}"
+        "\"env\":[\"BARNRAISE_HOME\"],\"see_also\":[\"barnraise guide\"]}"
 }
 
 // value flags belong to ask (--approve also to give and release); each takes the next argument, whatever it looks like.
@@ -37,11 +38,14 @@ func main() {
     words := []string{}
     values := make(map[string]string)
     scope := []string{}
+    human := false
     i := 1
     while i < len(all) {
         a := all[i]
         if a == "--help-json" { println(help_json())  return }
-        if a == "--json" || a == "--no-interactive" || a == "--yes" || a == "-y" {
+        if a == "--human" {
+            human = true
+        } else if a == "--json" || a == "--no-interactive" || a == "--yes" || a == "-y" {
         } else if is_value_flag(a) {
             if i + 1 >= len(all) { usage_die(a + " needs a value") }
             i = i + 1
@@ -65,6 +69,7 @@ func main() {
         pos = append(pos, words[j])
         j = j + 1
     }
+    if human && verb != "guide" { usage_die(verb + " takes no such flag") }
     // --yes never stands in for --approve: only a matching digest posts
     approving := verb == "give" || verb == "release" || verb == "submit"
     if has(values, "--file") && verb != "submit" { usage_die(verb + " takes no such flag") }
@@ -74,6 +79,11 @@ func main() {
     if verb != "ask" && (others > 0 || len(scope) > 0 || (has(values, "--approve") && !approving)) { usage_die(verb + " takes no such flag") }
     // an empty --approve must not quietly mean "preview"
     if has(values, "--approve") && values["--approve"] == "" { usage_die("--approve needs the digest from the preview") }
+    if verb == "guide" {
+        if len(pos) != 0 { usage_die("guide takes no arguments") }
+        if human { print(guide_markdown(guide_body())) } else { println(json(guide_body())) }
+        return
+    }
     if verb == "ask" {
         if len(pos) != 0 { usage_die("ask takes flags only") }
         cmd_ask(values["--repo"], values["--commit"], scope, values["--question"], values["--title"], values["--approve"])

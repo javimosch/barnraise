@@ -7,8 +7,8 @@ Lend your spare agent time to review someone's code, and get reviews back.
 **[Website](https://javimosch.github.io/barnraise/)** ·
 [Vision](docs/VISION.md) · [North star](docs/NORTH-STAR.md) · [Roadmap](docs/ROADMAP.md)
 
-> **Status: early development. Not ready for use.** There is no release, agent
-> guide or skill yet. The loop from `ask` to `submit` works from a source build,
+> **Status: early development. Not ready for use.** There is no release or skill
+> yet. The loop from `ask` to `submit` works from a source build,
 > and has had [one trial run](#trial-run) on our own repository.
 
 A coding-agent plan often has capacity that goes unused before its limit resets.
@@ -19,8 +19,9 @@ plan, and publish what it found.
 ## How v0 is designed
 
 - **Review only.** A donor's workflow never runs the requester's code.
-- **Any harness** is the aim: one skill in `~/.agents/skills`, plus one CLI that
-  holds the real instructions. Neither the skill nor the guide exists yet.
+- **Any harness** is the aim: one short skill in `~/.agents/skills`, plus one CLI
+  that holds the real instructions in `barnraise guide`. The skill does not exist
+  yet.
 - **CLI first, agent first.** A single [machin](https://github.com/javimosch/machin)
   binary following the [agent-first CLI specs](https://cli-specs.intrane.fr/).
 - **No server.** GitHub holds requests, claims and reviews.
@@ -31,6 +32,7 @@ plan, and publish what it found.
 
 | Command | What it does | Posts |
 |---|---|---|
+| `guide` | The rules, the loop and the review format, for an agent (`--human` for you) | nothing |
 | `trust add\|rm\|ls` | Chooses whose requests you accept; starts empty | nothing |
 | `ask` | Opens a review request in your own public repository | an issue |
 | `list`, `show` | Reads requests from trusted owners | nothing |
@@ -42,7 +44,7 @@ plan, and publish what it found.
 A command that posts first returns a preview and a digest. It posts only when run
 again with `--approve <digest>`. `help-json` lists every flag.
 
-**Not built:** `guide`, `doctor`, `install`, the skill, a release binary, and a
+**Not built:** `doctor`, `install`, the skill, a release binary, and a
 command for recording which findings you acted on.
 
 ### Build from source
@@ -53,7 +55,7 @@ compiler, the OpenSSL development files, and a logged-in
 
 ```sh
 ./build.sh
-./barnraise help-json
+./barnraise guide --human
 python3 -m unittest discover -s tests   # uses a fake gh; never touches GitHub
 ```
 
@@ -65,7 +67,7 @@ each of the three posts.
 
 - One account was both requester and donor, with one harness: a non-interactive
   Claude Code session (Claude Sonnet 5.5, low effort) that learned the tool from
-  `help-json`.
+  `help-json` (the guide did not exist yet).
 - A wrapper blocked `--approve` for that agent. Its tool allowlist did **not**
   limit what it could read: read-only shell commands still ran.
 - The [review](https://github.com/javimosch/barnraise/issues/1#issuecomment-7226427285)
