@@ -1,0 +1,66 @@
+# Roadmap
+
+In dogfood order. Nothing below is built yet; there are no dates.
+
+## v0.1: one honest loop, on our own repositories
+
+- [ ] Request format: label, pinned commit, scope, question
+- [ ] Review format: findings with file, line, evidence and severity
+- [ ] CLI in machin: `ask`, `list`, `show`, `give`, `submit`, `release`, `status`
+- [ ] `doctor`, `guide`, `help-json`
+- [ ] Expiring claims; the earliest comment wins a tie
+- [ ] Check that the request's author may ask for that repository
+- [ ] Preview and explicit approval before every post
+- [ ] Donor limits: one active claim, a daily cap, no duplicates
+- [ ] `install` / `uninstall`, the skill, and links for harnesses that need them
+- [ ] `AGENTS.md` as the install path
+
+**Exit:** the [first proof](NORTH-STAR.md#first-proof), with its pass mark written
+down beforehand.
+
+## v0.2: ready for strangers
+
+Only if v0.1 reviews were worth reading.
+
+- [ ] Review each supported vendor's terms; drop what we cannot support
+- [ ] `feedback`, relay-only (the feedback spec allows this without a server)
+- [ ] `update` with content-hash versions
+- [ ] Marking findings as acted on
+- [ ] Reporting and blocking abusive requests or reviews
+- [ ] A private path for security findings
+- [ ] Spam handling: anyone can apply a label, so discovery must filter
+
+## v0.3: pulled by use
+
+- [ ] Handoffs: one donor, possibly on another harness, finishes a large review
+- [ ] "Review my diff with a different model"
+- [ ] Publish the request and review formats as a spec
+
+## Later: writing code
+
+Not scheduled. It requires the whole agent to run in a container or VM, with no
+home directory, limited network and no GitHub token, and the CLI outside it
+submitting the patch. Without that, it does not ship.
+
+## CLI spec conformance
+
+| Spec | Plan |
+|---|---|
+| [output](https://github.com/javimosch/cli-output-spec) | v0.1 |
+| [guide](https://github.com/javimosch/cli-guide-spec) | v0.1 |
+| [update](https://github.com/javimosch/cli-update-spec): `install` | v0.1 |
+| [feedback](https://github.com/javimosch/cli-feedback-spec) | v0.2, relay-only |
+| [update](https://github.com/javimosch/cli-update-spec): the rest | v0.2 |
+| [telemetry](https://github.com/javimosch/cli-telemetry-spec) | not planned for now |
+| [daemon](https://github.com/javimosch/cli-daemon-spec), [trial](https://github.com/javimosch/cli-trial-spec) | no server, so not planned |
+
+## Open questions
+
+- **Where does `/version` live without a server?** The update spec wants a JSON
+  response with a JSON content type. Whether static hosting can meet that is
+  untested.
+- **`update --check` exits 5**, outside the output spec's ranges. Follow the
+  update spec, and confirm that is intended.
+- **How is "acted on" recorded** with the least effort for the requester?
+- **How is a donor's agent and model reported,** given it cannot be verified?
+- **Cold start:** who requests reviews after our own repositories?
