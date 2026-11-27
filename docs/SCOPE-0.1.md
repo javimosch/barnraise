@@ -29,7 +29,7 @@ All print JSON by default and follow the output spec.
 |---|---|---|
 | `doctor` | Checks `gh`, its login, the skill links, and what it can tell about isolation | no |
 | `trust add\|rm\|ls` | Edits the trusted-owner list | no |
-| `ask` | Builds a request from `--commit`, `--scope`, `--question` | an issue, after approval |
+| `ask` | Builds a request from `--repo`, `--commit`, `--scope`, `--question` and an optional `--title`; checks the commit and scope on GitHub | an issue, after approval |
 | `list`, `show` | Reads open requests from trusted owners | no |
 | `give <id>` | Claims a request and fetches its files | a claim comment, after approval |
 | `submit <id>` | Validates and previews the review, then posts it | a review comment, after approval |

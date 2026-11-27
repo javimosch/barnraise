@@ -85,9 +85,9 @@ class CliTest(unittest.TestCase):
     def test_help_json_lists_only_what_works(self):
         catalog = self.cli("help-json")[1]
         self.assertEqual(sorted(catalog["commands"]),
-                         ["help-json", "trust add", "trust ls", "trust rm", "version"])
+                         ["ask", "help-json", "list", "show", "trust add", "trust ls", "trust rm", "version"])
         self.assertEqual(self.cli("--help-json")[1], catalog)
-        for name in ("ask", "give", "submit", "guide"):
+        for name in ("give", "submit", "release", "guide"):
             self.assertEqual(self.cli(name)[0], 80, name)
 
     def test_version_and_usage(self):

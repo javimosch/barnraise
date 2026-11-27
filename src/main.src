@@ -10,26 +10,42 @@ func content_version() (v) {
 }
 
 func help_json() (s) {
-    s = "{\"version\":" + json(semver()) + ",\"output\":\"json\",\"status\":\"in development: reviewing is not implemented yet\"," +
+    s = "{\"version\":" + json(semver()) + ",\"output\":\"json\",\"status\":\"in development: requests can be created and read; claiming and reviewing are not implemented\"," +
         "\"commands\":{" +
         "\"help-json\":{\"args\":[],\"auth\":false}," +
         "\"version\":{\"args\":[],\"auth\":false}," +
         "\"trust add\":{\"args\":[\"user\"],\"auth\":true}," +
         "\"trust rm\":{\"args\":[\"user\"],\"auth\":false}," +
-        "\"trust ls\":{\"args\":[],\"auth\":false}}," +
+        "\"trust ls\":{\"args\":[],\"auth\":false}," +
+        "\"ask\":{\"args\":[],\"auth\":true,\"flags\":[\"--repo owner/repo\",\"--commit <40 hex>\",\"--scope <path> (repeatable)\",\"--question <text>\",\"--title <text>\",\"--approve <digest>\"],\"posts\":\"an issue, only with --approve\"}," +
+        "\"list\":{\"args\":[],\"auth\":true}," +
+        "\"show\":{\"args\":[\"owner/repo#number\"],\"auth\":true}}," +
         "\"flags\":{\"--json\":\"accepted; output is always JSON\",\"--no-interactive\":\"accepted; barnraise never prompts\",\"--yes\":\"accepted; barnraise never prompts\"}," +
         "\"exit_codes\":{\"0\":\"success\",\"80\":\"invalid arguments\",\"82\":\"validation\",\"90\":\"gh missing or not logged in\",\"92\":\"not found\",\"93\":\"not eligible\",\"91\":\"owner not trusted\",\"94\":\"local state\",\"95\":\"conflict\",\"96\":\"daily limit\",\"105\":\"GitHub error, retry may help\",\"110\":\"internal\"}," +
         "\"env\":[\"BARNRAISE_HOME\"]}"
 }
 
+// value_flags belong to ask; each takes the next argument, whatever it looks like.
+func is_value_flag(a) (yes) { yes = a == "--repo" || a == "--commit" || a == "--scope" || a == "--question" || a == "--title" || a == "--approve" }
+
 func main() {
     all := args()
     words := []string{}
+    values := make(map[string]string)
+    scope := []string{}
     i := 1
     while i < len(all) {
         a := all[i]
         if a == "--help-json" { println(help_json())  return }
         if a == "--json" || a == "--no-interactive" || a == "--yes" || a == "-y" {
+        } else if is_value_flag(a) {
+            if i + 1 >= len(all) { usage_die(a + " needs a value") }
+            i = i + 1
+            if a == "--scope" { scope = append(scope, all[i]) }
+            else {
+                if has(values, a) { usage_die(a + " was given twice") }
+                values[a] = all[i]
+            }
         } else if has_prefix(a, "-") {
             usage_die("unknown flag: " + a)
         } else {
@@ -44,6 +60,25 @@ func main() {
     while j < len(words) {
         pos = append(pos, words[j])
         j = j + 1
+    }
+    // --yes never stands in for --approve: only a matching digest posts
+    if verb != "ask" && (len(keys(values)) > 0 || len(scope) > 0) { usage_die(verb + " takes no such flag") }
+    if verb == "ask" {
+        if len(pos) != 0 { usage_die("ask takes flags only") }
+        // an empty --approve must not quietly mean "preview"
+        if has(values, "--approve") && values["--approve"] == "" { usage_die("--approve needs the digest from the preview") }
+        cmd_ask(values["--repo"], values["--commit"], scope, values["--question"], values["--title"], values["--approve"])
+        return
+    }
+    if verb == "list" {
+        if len(pos) != 0 { usage_die("list takes no arguments") }
+        cmd_list()
+        return
+    }
+    if verb == "show" {
+        if len(pos) != 1 { usage_die("usage: barnraise show owner/repo#number") }
+        cmd_show(pos[0])
+        return
     }
     if verb == "trust" { cmd_trust(pos)  return }
     if verb == "help-json" || verb == "version" {

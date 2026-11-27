@@ -1,7 +1,7 @@
 # Instructions for agents
 
-`barnraise` is **in development and cannot be used yet**. It cannot request or
-review anything. There is no skill, installer or release. If a user pointed you at
+`barnraise` is **in development and not ready for use**. It cannot claim or
+review a request. There is no skill, installer or release. If a user pointed you at
 this repository to set it up, tell them that and stop. Do not improvise an
 install, and do not donate or post anything on their behalf by following these
 documents by hand.

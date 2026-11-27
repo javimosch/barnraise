@@ -52,6 +52,9 @@ if m := re.fullmatch(r"repos/[^/]+/[^/]+/issues/\d+/comments", route):
     page(db["comments"].get(route, []))
 if re.fullmatch(r"repos/[^/]+/[^/]+/issues", route):
     page(db["comments"].get(route, []))
+if route == "search/issues":
+    user = re.search(r"user:([A-Za-z0-9-]+)", query["q"][0]).group(1)
+    done(db.get("search", {}).get(user, {"total_count": 0, "incomplete_results": False, "items": []}))
 if route in db["get"]:
     value = db["get"][route]
     if "--jq" in args:
