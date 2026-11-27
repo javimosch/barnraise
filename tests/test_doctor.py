@@ -134,6 +134,8 @@ class DoctorTest(unittest.TestCase):
         self.assertFalse([r for r in iso["reachable"] if "~/" in r or "variables" in r])
         self.assertIn("container", iso["container"])
         self.assertIn("never proof of isolation", iso["advice"])
+        # a container alone must not be presented as enough
+        self.assertIn("does not keep the agent from the GitHub login", iso["advice"])
         self.assertTrue(any("allowlist" in c for c in iso["cannot_tell"]))
         with open(os.path.join(ROOT, "src", "doctor.src")) as f:
             code = "\n".join(l for l in f if not l.lstrip().startswith("//"))

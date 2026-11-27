@@ -4,7 +4,9 @@
 // empty one is a fault. "No job" is no file.
 
 type Entry struct { ts int  kind string  target string  commit string  digest string  state string  url string }
-type Job struct { target string  commit string }
+// request is the digest of the whole request as claimed. A job written by an
+// older version has none, and is not trusted to be unchanged.
+type Job struct { target string  commit string  request string }
 
 func state_fail(msg) { die(94, "local_state", msg, []string{}) }
 
@@ -105,7 +107,7 @@ func job_read() (job, active) {
     active = true
 }
 
-func job_set(target, commit) { state_write(job_path(), json(Job{target: target, commit: commit}) + "\n") }
+func job_set(target, commit, request) { state_write(job_path(), json(Job{target: target, commit: commit, request: request}) + "\n") }
 
 func job_clear() {
     remove(job_path())

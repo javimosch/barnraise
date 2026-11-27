@@ -33,7 +33,7 @@ down beforehand.
 Only if v0.1 reviews were worth reading.
 
 - [ ] Contained read-only donating ([isolation, stage 1](#isolation))
-- [ ] Bind a job to a digest of its whole request, not only its commit
+- [x] Bind a job to a digest of its whole request, not only its commit (v0.1.2)
 - [ ] Review each supported vendor's terms; drop what we cannot support
 - [ ] `feedback`, relay-only (the feedback spec allows this without a server)
 - [ ] `update` with content-hash versions

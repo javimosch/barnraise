@@ -54,6 +54,11 @@ class GuideTest(unittest.TestCase):
         self.assertIn("manifest.json", " ".join(self.guide["loop"]))
         self.assertLess(list(self.guide).index("rules"), list(self.guide).index("commands"))
 
+    def test_it_does_not_present_a_container_as_enough(self):
+        limits = self.guide["model"]["limits"]
+        self.assertIn("does not keep you from the GitHub login", limits)
+        self.assertIn("around any preview", limits)
+
     def test_no_example_shows_approval_without_the_user(self):
         for example in self.guide["examples"]:
             for step in example["do"]:

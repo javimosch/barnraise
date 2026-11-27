@@ -99,13 +99,11 @@ issue, not on a pull request: barnraise only posts where an owner asked.
 
 ## Binding a job to its request
 
-Today a job stores the request's id and commit. If the requester edits the
-question or scope after a claim, nothing notices; with a change request, an
-edited `base` would silently change what is reviewed.
-
-The job must store a digest of the whole validated request. `give` (on resume)
-and `submit` stop with `request_changed` if it differs. This should also apply to
-version 1, and is worth fixing on its own first.
+Done in v0.1.2 for version 1: the claim preview carries a digest of the whole
+validated request, the job stores it, and `give` (on resume) and `submit` stop
+with `request_changed` if it differs. The digest for version 2 must cover every
+version 2 field, `base` and `context` included. Without that, an edited `base`
+would silently change what is reviewed.
 
 ## What stays the same
 
@@ -118,8 +116,8 @@ different bases cannot both be open. We accept that for now.
 
 ## Done when
 
-- [ ] A job is bound to a digest of its request, for both versions
-- [ ] Published v0.1.1 rejects a version 2 request in `list`, `show` and `give`
+- [ ] The job's request digest covers every version 2 field
+- [ ] Published version 1 releases reject a version 2 request in `list`, `show` and `give`
 - [ ] Tests: added, modified, deleted, renamed, mode-only, binary, symlink and
       submodule changes; a base that is not an ancestor; identical commits; caps
       across both trees; hostile paths on either side; findings on the wrong side

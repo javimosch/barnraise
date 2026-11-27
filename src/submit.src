@@ -114,7 +114,7 @@ func cmd_submit(target, path, approve) {
     job, active := job_read()
     if !(active && same_job(job, target)) { die(95, "no_job", "this is not your active job", []string{"barnraise status"}) }
     id, item := load_request(target)
-    if item.commit != job.commit { die(95, "request_changed", "the requester changed the commit after you claimed", []string{"barnraise release " + job.target}) }
+    check_unchanged(job, item)
     dir := job_dir(id)
     m, found := load_manifest(dir)
     if !found { die(94, "local_state", "the files of this job are not fetched", []string{"barnraise give " + job.target}) }

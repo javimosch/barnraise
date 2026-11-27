@@ -7,11 +7,11 @@ Lend your spare agent time to review someone's code, and get reviews back.
 **[Website](https://javimosch.github.io/barnraise/)** ·
 [Vision](docs/VISION.md) · [North star](docs/NORTH-STAR.md) · [Roadmap](docs/ROADMAP.md)
 
-> **Status: v0.1.1, an early pre-release, tried only by its author.** It has run
+> **Status: v0.1.2, an early pre-release, tried only by its author.** It has run
 > on real GitHub [twice](#real-runs), with one account on both sides. Whether its
 > reviews are useful to others is [not yet measured](docs/NORTH-STAR.md#first-proof).
 
-**[Release v0.1.1](https://github.com/javimosch/barnraise/releases/tag/v0.1.1)** ·
+**[Release v0.1.2](https://github.com/javimosch/barnraise/releases/tag/v0.1.2)** ·
 [Set it up with your agent](#set-it-up-with-your-agent)
 
 A coding-agent plan often has capacity that goes unused before its limit resets.
@@ -64,7 +64,7 @@ ask before installing.
 Linux x86_64 with glibc 2.34 or later, OpenSSL 3 and a logged-in
 [`gh`](https://cli.github.com). The
 commands, with a checksum check, are in the
-[release notes](docs/releases/v0.1.1.md#install).
+[release notes](docs/releases/v0.1.2.md#install).
 
 ### Build from source
 
@@ -116,6 +116,12 @@ Review-only lowers the risk, but does not remove it. The code under review is
 text a stranger wrote, and it can carry instructions aimed at your agent. If your
 agent has a shell and your credentials, "do not run anything" is a rule it can be
 talked out of. See [VISION](docs/VISION.md#trust-model).
+
+**A container is not enough by itself.** A container, VM or separate user can keep
+your other keys and files away from the agent. It does **not** keep the agent from
+the GitHub login the review uses: while `gh` runs where the agent runs, the agent
+can use that login directly, around any preview. barnraise does not separate them
+yet; see the [isolation plan](docs/ROADMAP.md#isolation).
 
 `barnraise doctor` lists signs of exposure, such as a logged-in `gh`, key and
 credential files, or a Docker socket. It only checks that files exist and reads

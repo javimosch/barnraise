@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.2 (pre-release), 2026-11-28
+
+A job is bound to the whole request, not only its commit. The guide and `doctor`
+now say that a container does not keep an agent from the GitHub login the review
+uses. [Release notes](docs/releases/v0.1.2.md).
+
 ## 0.1.1 (pre-release), 2026-11-28
 
 `help-json` no longer says the program is in development from a source build.

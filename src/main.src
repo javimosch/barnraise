@@ -1,6 +1,6 @@
 // main: argument parsing and dispatch.
 
-func semver() (s) { s = "0.1.1" }
+func semver() (s) { s = "0.1.2" }
 
 // cli-update-spec §1: the version is sha256[:12] of the binary.
 func content_version() (v) {

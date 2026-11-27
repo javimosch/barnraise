@@ -7,7 +7,10 @@
 // The limits protect the donor's account. They live in local state and in what
 // can be read from GitHub; someone not using barnraise is not bound by them.
 
-type Plan struct { kind string  target string  commit string  title string  body string }
+// request is request_digest() of what is being claimed: it is part of the
+// preview, so a request edited before approval needs a new one, and it is what
+// the job is bound to. Empty for other kinds of post.
+type Plan struct { kind string  target string  commit string  title string  body string  request string }
 type Result struct { ok bool  version string  posted bool  already bool  kind string  target string  url string }
 type Preview struct { ok bool  version string  posted bool  digest string  preview Plan  next string }
 type IssuePost struct { title string  body string  labels []string }
@@ -167,7 +170,7 @@ func record(p, entries, digest, url) {
     // adopting an old post must not touch a job that has moved on since
     job, active := job_read()
     mine := active && to_lower(job.target) == to_lower(p.target)
-    if p.kind == "claim" && !active { job_set(p.target, p.commit) }
+    if p.kind == "claim" && !active { job_set(p.target, p.commit, p.request) }
     if (p.kind == "review" || p.kind == "release") && mine { job_clear() }
     ledger_write(append(without_slot(entries, p), Entry{ts: now(), kind: p.kind, target: p.target, commit: p.commit, digest: digest, state: "posted", url: url}))
 }

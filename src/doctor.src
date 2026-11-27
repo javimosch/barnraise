@@ -182,7 +182,7 @@ func isolation_report(logged_in) (iso) {
             "whether a container or virtual machine has your files or keys mounted into it",
             "credentials kept in places or under names this check does not look for",
             "whether a person reads each preview"},
-        advice: "This is never proof of isolation, and an empty list is not either. Before reviewing a stranger's code, use a container or a separate user with no keys, and only the GitHub access the review needs. Tell your user this result."}
+        advice: "This is never proof of isolation, and an empty list is not either. Before reviewing a stranger's code, use a container, VM or separate user without your other keys or files. That protects those, but it does not keep the agent from the GitHub login the review uses: while gh runs where the agent runs, the agent can use that login directly, around any preview. barnraise does not separate them yet. Tell your user this result and that limit."}
 }
 
 func append_all(into, more) (out) {

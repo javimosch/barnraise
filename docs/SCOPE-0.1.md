@@ -118,6 +118,11 @@ calls. Who holds a request is worked out from its comments alone, oldest first:
   account can claim again, and a claim that lost to it can take over.
 - The holder's release or review ends the claim.
 
+A job is bound to a digest of the whole request as claimed (since v0.1.2). If the
+requester edits the question, scope or commit, `give` and `submit` stop with
+`request_changed`; `release` still works. Formatting and text outside the request
+block do not count.
+
 `give` fetches nothing until the comments show that its claim holds. Run again on
 your own active job, it posts nothing and fetches what is missing. `release`
 posts only while your claim holds. If it expired, or the request is closed, gone

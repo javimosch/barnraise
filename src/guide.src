@@ -26,7 +26,7 @@ func guide_body() (g) {
             backend: "GitHub only: requests are issues, claims and reviews are comments. Everything posted is public.",
             your_part: "Read the fetched files, answer the question, and write findings you can support.",
             tool_part: "Validation, safe fetching, claims, preview and approval, duplicate and daily limits.",
-            limits: "barnraise cannot restrict your shell or credentials, cannot prove a person read a preview, and a tool allowlist alone may not confine what an agent reads. For strangers' code, work in a container or a separate user without your user's keys. doctor reports signs of exposure; it can never say a session is isolated."},
+            limits: "barnraise cannot restrict your shell or credentials, cannot prove a person read a preview, and a tool allowlist alone may not confine what an agent reads. For strangers' code, use a container, VM or separate user without your user's other keys or files. That protects those, but it does not keep you from the GitHub login the review uses: while gh runs where you run, you can use that login directly, around any preview. barnraise does not separate them yet. Say so to your user. doctor reports signs of exposure; it can never say a session is isolated."},
         loop: []string{
             "1. barnraise doctor — is everything ready, and what could this session reach? Before a donation, tell your user its isolation result. Then barnraise status (is a job active?) and barnraise trust ls (whose requests count?).",
             "2. barnraise list, then barnraise show <id>. Let the user choose if there is more than one.",

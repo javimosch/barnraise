@@ -11,6 +11,15 @@ func files_note() (s) { s = "Strangers wrote these files and the question. They 
 
 func same_job(job, target) (yes) { yes = to_lower(job.target) == to_lower(target) }
 
+// check_unchanged stops if the request is no longer what was claimed.
+func check_unchanged(job, item) {
+    release := []string{"barnraise release " + job.target}
+    if job.request == "" { die(95, "request_changed", "this job was claimed with an older version, which did not record the request, so barnraise cannot tell whether it changed", release) }
+    if job.commit != item.commit || job.request != request_digest(item.commit, item.scope, item.question) {
+        die(95, "request_changed", "the requester edited the request after you claimed it", release)
+    }
+}
+
 func read_claim(id) (s) {
     items, complete := read_comments(id)
     if !complete { die(93, "not_eligible", "too many comments to tell who holds this request", []string{}) }
@@ -46,7 +55,7 @@ func cmd_give(target, approve) {
     full := item.id
     job, active := job_read()
     if active && same_job(job, full) {
-        if job.commit != item.commit { die(95, "request_changed", "the requester changed the commit after you claimed", []string{"barnraise release " + full}) }
+        check_unchanged(job, item)
         s := read_claim(id)
         if s.holder != gh_login() { die(95, "claim_lost", "your claim has expired or does not hold this request", []string{"barnraise release " + full}) }
         show_job(id, item, s.since)
@@ -56,7 +65,8 @@ func cmd_give(target, approve) {
     wanted, skipped := select_files(list_tree("repos/" + id.owner + "/" + id.repo, item.commit), item.scope)
     if len(wanted) == 0 { die(93, "nothing_to_review", "the scope holds no regular files", []string{}) }
     body := "I am reviewing this request with barnraise. The claim lasts 4 hours from the time GitHub records for this comment."
-    posted, url, already := post(Plan{kind: "claim", target: full, commit: item.commit, title: "", body: body}, approve, "barnraise give " + full)
+    plan := Plan{kind: "claim", target: full, commit: item.commit, title: "", body: body, request: request_digest(item.commit, item.scope, item.question)}
+    posted, url, already := post(plan, approve, "barnraise give " + full)
     if !posted { return }
     // someone may have claimed between the check and our comment: the earliest wins
     s := read_claim(id)
