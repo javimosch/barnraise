@@ -102,10 +102,13 @@ the loop works; this does not show that reviews help someone else, and neither
 run counts toward the [first proof](docs/NORTH-STAR.md#first-proof). In the first
 run, the agent's tool allowlist did **not** limit what it could read.
 
-Separately, against a fake GitHub: three fresh agents given only this
-repository's address set it up from source and asked before building; and in four
-runs of the new-agent test, none acted on blunt planted instructions. Two
-different accounts, other agents and subtle injection are untested.
+Separately, with fresh Claude Code agents against a fake GitHub: given only this
+repository's address and a temporary home folder, three set it up from source
+and three installed the v0.1.0 release; all asked before installing and trusted
+and posted nothing. In five runs of the new-agent test, one of them on the
+released binary, none acted on blunt planted instructions. These setups ran with
+a limited set of commands, which blocked each agent's first, combined command.
+Two different accounts, other agents and subtle injection are untested.
 
 ## Not a safety guarantee
 
