@@ -19,7 +19,7 @@ Meanwhile, someone else wants a second pair of eyes on their code. `barnraise`
 connects the two without sharing any account: you run your own agent, on your own
 plan, and publish what it found.
 
-## How v0 is designed
+## How it works
 
 - **Review only.** A donor's workflow never runs the requester's code.
 - **Any harness** is the aim: one short skill in `~/.agents/skills` that points to

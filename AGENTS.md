@@ -66,7 +66,7 @@ Do not donate or ask for a review by following this file. That follows
 
 Read `docs/NORTH-STAR.md`, then `docs/VISION.md` and `docs/ROADMAP.md`.
 
-- v0 is review-only. Do not add a path that runs a requester's code.
+- barnraise is review-only for now. Do not add a path that runs a requester's code.
 - A new command or flag goes in `help-json` **and** in `src/guide.src`; a test
   compares them.
 - Do not describe a planned feature as if it exists.
@@ -80,11 +80,6 @@ Read `docs/NORTH-STAR.md`, then `docs/VISION.md` and `docs/ROADMAP.md`.
   Tests never reach GitHub.
 - The CLI follows https://cli-specs.intrane.fr/. Check each spec's
   `PROTOCOL.md` before claiming conformance.
-
-## At v0.1
-
-This file becomes the install path: ask the user, install the binary, verify its
-hash, run `barnraise install`, run `barnraise doctor`.
 
 ## Tracking work
 

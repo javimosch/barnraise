@@ -21,8 +21,8 @@ protocol cares about the review, not about which agent wrote it.
 | **Agent** (yours) | The thinking |
 | **GitHub** | The only backend |
 
-Some harnesses do not read `~/.agents/skills`; the installer will link the skill
-where they do look.
+Some harnesses do not read `~/.agents/skills`. `skill install` links the skill for
+Claude Code, and `--link <folder>` covers others. Only Claude Code has been tried.
 
 ## How a review flows
 
@@ -74,9 +74,9 @@ code *cannot* cause anything to run. We will:
 It is advice. Do not paste its commands into a shell, or hand it to an agent as
 instructions.
 
-**Everyone sees everything.** v0 uses public repositories and public comments. Do
+**Everyone sees everything.** barnraise uses public repositories and public comments. Do
 not request review of secrets or private code. A possible security hole should
-not be posted in public; v0 has no private channel yet, so the reviewer should
+not be posted in public; there is no private channel yet, so the reviewer should
 tell the requester only that they need one, without details.
 
 ## Vendor terms

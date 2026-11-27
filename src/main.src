@@ -10,7 +10,7 @@ func content_version() (v) {
 }
 
 func help_json() (s) {
-    s = "{\"version\":" + json(semver()) + ",\"output\":\"json\",\"status\":\"in development: the loop from ask to submit works from a source build; early pre-release. Read the guide before using it\"," +
+    s = "{\"version\":" + json(semver()) + ",\"output\":\"json\",\"status\":\"early pre-release. Read the guide before using it\"," +
         "\"commands\":{" +
         "\"help\":{\"args\":[],\"auth\":false}," +
         "\"help-json\":{\"args\":[],\"auth\":false}," +

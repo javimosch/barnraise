@@ -1,8 +1,8 @@
 # Roadmap
 
-In dogfood order; there are no dates. Ticked items work from a source build.
-v0.1.0 is released as a pre-release; the v0.1 milestone is open
-until its exit below is met.
+In dogfood order; there are no dates. Ticked items shipped in the v0.1.0
+pre-release or have been done since. The v0.1 milestone stays open until its exit
+below is met.
 
 ## v0.1: one honest loop, on our own repositories
 
@@ -54,11 +54,11 @@ submitting the patch. Without that, it does not ship.
 
 ## CLI spec conformance
 
-| Spec | Plan |
+| Spec | State |
 |---|---|
-| [output](https://github.com/javimosch/cli-output-spec) | v0.1 |
-| [guide](https://github.com/javimosch/cli-guide-spec) | v0.1 |
-| [update](https://github.com/javimosch/cli-update-spec): `install` | v0.1 |
+| [output](https://github.com/javimosch/cli-output-spec) | in v0.1.0, with [one known gap](CONFORMANCE.md) |
+| [guide](https://github.com/javimosch/cli-guide-spec) | in v0.1.0 |
+| [update](https://github.com/javimosch/cli-update-spec): `install` | in v0.1.0 |
 | [feedback](https://github.com/javimosch/cli-feedback-spec) | v0.2, relay-only |
 | [update](https://github.com/javimosch/cli-update-spec): the rest | v0.2 |
 | [telemetry](https://github.com/javimosch/cli-telemetry-spec) | not planned for now |
