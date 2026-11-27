@@ -1,6 +1,7 @@
 # Scope: v0.1, one honest loop
 
-> In development. `br` in `.beads/` shows what is built.
+> v0.1.0 is released as a pre-release. The milestone stays open until every box
+> below is ticked. `br` in `.beads/` shows what is built.
 
 ## Goal
 
@@ -174,12 +175,13 @@ command for it until v0.2.
 
 ## Done when
 
-- [ ] `ask` to `submit` works end to end on a real public repository of ours
+- [x] `ask` to `submit` works end to end on a real public repository of ours
 - [x] Tests show hostile input cannot reach a shell, write outside the job
       folder, or keep an auto-loaded file name
-- [ ] Tests cover a lost claim, an expired claim, a changed preview, the daily
+- [x] Tests cover a lost claim, an expired claim, a changed preview, the daily
       cap and a duplicate review
-- [ ] Output and guide conformance is checked against each spec's `PROTOCOL.md`
+- [x] Output and guide conformance is checked against each spec's `PROTOCOL.md`
+      ([results](CONFORMANCE.md))
 - [ ] The skill works from a fresh session in three coding agents
 - [ ] The pass mark is committed before the first proof review
 - [ ] Ten reviews are recorded and the result is published

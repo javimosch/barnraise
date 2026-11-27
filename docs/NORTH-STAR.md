@@ -3,8 +3,8 @@
 The bet: **unused coding-agent capacity can become code review that its recipient
 acts on**, across harnesses, with no shared account and no server of ours.
 
-> This is a direction, not a promise. One trial run has happened; it does not
-> count toward the first proof.
+> This is a direction, not a promise. Two trial runs have happened; neither
+> counts toward the first proof.
 
 ## The one number
 

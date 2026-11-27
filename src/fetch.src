@@ -141,8 +141,12 @@ func fetch_job(id, commit, scope) (m, dir) {
     wanted, skipped := select_files(list_tree(base, commit), scope)
     files := []Stored{}
     contents := []bytes{}
+    // one request per file: say so on stderr, so a long fetch does not look hung
+    long := len(wanted) > 10
+    if long { eprint("fetching " + str(len(wanted)) + " files\n") }
     i := 0
     while i < len(wanted) {
+        if long && i > 0 && i % 25 == 0 { eprint("fetched " + str(i) + " of " + str(len(wanted)) + "\n") }
         data := get_blob(base, wanted[i])
         lines := scan(data)
         if lines < 0 { skipped = append(skipped, Skipped{path: wanted[i].path, why: "binary"}) }

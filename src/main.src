@@ -1,6 +1,6 @@
 // main: argument parsing and dispatch.
 
-func semver() (s) { s = "0.1.0-dev" }
+func semver() (s) { s = "0.1.0" }
 
 // cli-update-spec §1: the version is sha256[:12] of the binary.
 func content_version() (v) {
@@ -10,8 +10,9 @@ func content_version() (v) {
 }
 
 func help_json() (s) {
-    s = "{\"version\":" + json(semver()) + ",\"output\":\"json\",\"status\":\"in development: the loop from ask to submit works from a source build; there is no release yet. Read the guide before using it\"," +
+    s = "{\"version\":" + json(semver()) + ",\"output\":\"json\",\"status\":\"in development: the loop from ask to submit works from a source build; early pre-release. Read the guide before using it\"," +
         "\"commands\":{" +
+        "\"help\":{\"args\":[],\"auth\":false}," +
         "\"help-json\":{\"args\":[],\"auth\":false}," +
         "\"guide\":{\"args\":[],\"auth\":false,\"flags\":[\"--human\"]}," +
         "\"doctor\":{\"args\":[],\"auth\":false}," +
@@ -32,7 +33,7 @@ func help_json() (s) {
         "\"show\":{\"args\":[\"owner/repo#number\"],\"auth\":true}}," +
         "\"flags\":{\"--json\":\"accepted; output is always JSON\",\"--no-interactive\":\"accepted; barnraise never prompts\",\"--yes\":\"accepted; barnraise never prompts\"}," +
         "\"exit_codes\":{\"0\":\"success\",\"80\":\"invalid arguments\",\"82\":\"validation\",\"90\":\"gh missing or not logged in\",\"92\":\"not found\",\"93\":\"not eligible\",\"91\":\"owner not trusted\",\"94\":\"local state\",\"95\":\"conflict\",\"96\":\"daily limit\",\"105\":\"GitHub error, retry may help\",\"110\":\"internal\"}," +
-        "\"env\":[\"BARNRAISE_HOME\"],\"see_also\":[\"barnraise guide\"]}"
+        "\"env\":[\"BARNRAISE_HOME\",\"HOME\",\"PATH\",\"PWD\",\"SSH_AUTH_SOCK\",\"container\"],\"env_notes\":\"BARNRAISE_HOME: state folder (default ~/.barnraise). PWD resolves relative install folders. SSH_AUTH_SOCK and container are only reported by doctor, which also lists names (never values) of secret-looking variables. gh also reads its own, such as GH_TOKEN; barnraise forces GH_HOST=github.com.\",\"see_also\":[\"barnraise guide\"]}"
 }
 
 // each of these takes the next argument, whatever it looks like
@@ -53,10 +54,16 @@ func main() {
     values := make(map[string]string)
     scope := []string{}
     human := false
+    u := 1
+    while u < len(all) {
+        if !valid_utf8(all[u]) { usage_die("an argument is not valid UTF-8") }
+        u = u + 1
+    }
     i := 1
     while i < len(all) {
         a := all[i]
-        if a == "--help-json" { println(help_json())  return }
+        // asking for help never runs the command it is asked about
+        if a == "--help" || a == "-h" || a == "--help-json" { println(help_json())  return }
         if a == "--human" {
             human = true
         } else if a == "--json" || a == "--no-interactive" || a == "--yes" || a == "-y" {
@@ -146,10 +153,12 @@ func main() {
         return
     }
     if verb == "trust" { cmd_trust(pos)  return }
-    if verb == "help-json" || verb == "version" {
+    if verb == "help" || verb == "help-json" || verb == "version" {
         if len(pos) != 0 { usage_die(verb + " takes no arguments") }
-        if verb == "help-json" { println(help_json()) }
-        else { println("{\"ok\":true,\"version\":\"1.0\",\"barnraise\":" + json(semver()) + ",\"build\":" + json(content_version()) + "}") }
+        // here "version" is the tool's, matching the guide (cli-guide-spec §4);
+        // "format" is the output schema's, which other results call "version"
+        if verb != "version" { println(help_json()) }
+        else { println("{\"ok\":true,\"version\":" + json(semver()) + ",\"format\":\"1.0\",\"barnraise\":" + json(semver()) + ",\"build\":" + json(content_version()) + "}") }
         return
     }
     usage_die("unknown command: " + verb)

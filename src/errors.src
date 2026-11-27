@@ -3,11 +3,17 @@
 // 80 invalid_args · 82 validation · 90 gh_missing / not_authenticated
 // 91 untrusted_owner · 92 not_found · 93 not_eligible · 94 local_state
 // 105 github_error (retry may help) · 110 internal
+// An error must stay parseable whatever ends up in it (an odd path, say):
+// json() passes invalid UTF-8 through.
+func valid_utf8(s) (yes) { yes = json_valid(json(s)) }
+
 func err_json(code, kind, msg, suggestions) (s) {
     rec := "false"
     if code >= 100 && code < 110 { rec = "true" }
+    if !valid_utf8(msg) { msg = "(the message held text that is not valid UTF-8)" }
     hints := "[]"
     if len(suggestions) > 0 { hints = json(suggestions) }
+    if !json_valid(hints) { hints = "[]" }
     s = "{\"ok\":false,\"error\":{\"code\":" + str(code) + ",\"type\":" + json(kind) + ",\"message\":" + json(msg) + ",\"recoverable\":" + rec + ",\"suggestions\":" + hints + "}}"
 }
 

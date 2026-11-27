@@ -1,7 +1,8 @@
 # Roadmap
 
 In dogfood order; there are no dates. Ticked items work from a source build.
-Nothing is released.
+v0.1.0 is released as a pre-release; the v0.1 milestone is open
+until its exit below is met.
 
 ## v0.1: one honest loop, on our own repositories
 
@@ -18,7 +19,11 @@ Detailed in [SCOPE-0.1](SCOPE-0.1.md). Tracked with `br`.
 - [x] Preview before every post; post only the previewed text
 - [x] Donor limits: one active claim, a daily cap, no duplicates
 - [x] `install` / `uninstall`, the skill, and links for harnesses that need them
-- [x] `AGENTS.md` as the install path (from source; no release yet)
+- [x] `AGENTS.md` as the install path
+- [x] End-to-end run on real GitHub, and spec conformance
+- [x] v0.1.0 pre-release for Linux x86_64
+- [ ] Three coding agents chosen, their terms checked, the skill verified in each
+- [ ] Pass mark committed, then ten reviews
 
 **Exit:** the [first proof](NORTH-STAR.md#first-proof), with its pass mark written
 down beforehand.

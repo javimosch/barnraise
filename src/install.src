@@ -1,14 +1,17 @@
 // install: put the binary somewhere stable (cli-update-spec §6), and, as a
 // separate step, the skill that points an agent at `barnraise guide`.
 //
-// barnraise removes or replaces only what it can tell is its own. Neither step
-// trusts anyone, posts anything or edits a shell profile.
+// The skill commands replace or remove only a skill file and links barnraise can
+// tell are its own. install and uninstall act on whatever file is named
+// `barnraise` in the chosen folder, as the update spec requires. Neither step
+// trusts anyone, posts anything or edits a shell profile. A partial failure is
+// reported, and what could not be undone stays recorded.
 
 type Installed struct { ok bool  version string  installed string  note string }
 type Uninstalled struct { ok bool  version string  removed bool  path string }
 type LinkSkip struct { path string  why string }
 type SkillOut struct { ok bool  version string  skill string  linked []string  skipped []LinkSkip  next string }
-type SkillGone struct { ok bool  version string  removed bool  unlinked []string  left_behind string }
+type SkillGone struct { ok bool  version string  removed bool  unlinked []string  not_removed []LinkSkip  left_behind string }
 
 func denied(msg) { die(90, "permission_denied", msg, []string{"choose a folder you can write to; barnraise never uses sudo"}) }
 
@@ -33,7 +36,9 @@ func present(p) (yes) {
     yes = kind != 0 || is_symlink(p)
 }
 
-func make_dirs(path) {
+// try_dirs makes a folder and its parents; false if it cannot.
+func try_dirs(path) (ok) {
+    ok = true
     parts := split(path, "/")
     cur := ""
     i := 1
@@ -41,10 +46,17 @@ func make_dirs(path) {
         cur = cur + "/" + parts[i]
         if parts[i] != "" && !dir_there(cur) {
             mkdir(cur)
-            if !dir_there(cur) { denied("cannot create the folder " + cur) }
+            if !dir_there(cur) {
+                ok = false
+                return
+            }
         }
         i = i + 1
     }
+}
+
+func make_dirs(path) {
+    if !try_dirs(path) { denied("cannot create the folder " + path) }
 }
 
 func bin_target(prefix) (t) {
@@ -65,7 +77,10 @@ func cmd_install(prefix) {
     make_dirs(dir)
     if dir_there(target) && !is_symlink(target) { state_fail(target + " is a folder") }
     tmp := target + ".tmp." + to_hex(rand_bytes(6))
-    if write_file_bytes(tmp, data) < 0 { denied("cannot write in " + dir) }
+    if write_file_bytes(tmp, data) < 0 {
+        remove(tmp)
+        denied("cannot write in " + dir)
+    }
     if pr_chmod(tmp, 493) != 0 || pr_rename(tmp, target) != 0 {
         remove(tmp)
         denied("cannot install to " + target)
@@ -77,7 +92,9 @@ func cmd_install(prefix) {
 
 func cmd_uninstall(prefix) {
     target := bin_target(prefix)
-    if !present(target) {
+    found := pr_look(target)
+    if found < 0 { denied("cannot look at " + target + ", so it is unknown whether barnraise is there") }
+    if found == 0 {
         println(json(Uninstalled{ok: true, version: "1.0", removed: false, path: target}))
         return
     }
@@ -145,20 +162,26 @@ func cmd_skill_install(link) {
     made := recorded_links()
     i := 0
     while i < len(folders) {
-        make_dirs(folders[i])
         path := folders[i] + "/barnraise"
         if path != dir {
-            if is_symlink(path) && pr_readlink(path) == dir { linked = append(linked, path) }
-            else if present(path) { skipped = append(skipped, LinkSkip{path: path, why: "something else is already there"}) }
+            ours_now := false
+            if !try_dirs(folders[i]) { skipped = append(skipped, LinkSkip{path: path, why: "cannot create the folder"}) }
+            // a link to our skill is ours, even one an interrupted run did not record
+            else if is_symlink(path) && pr_readlink(path) == dir { ours_now = true }
+            else if pr_look(path) != 0 { skipped = append(skipped, LinkSkip{path: path, why: "something else is already there, or it cannot be checked"}) }
             else if pr_symlink(dir, path) != 0 { skipped = append(skipped, LinkSkip{path: path, why: "cannot create the link"}) }
-            else {
+            else { ours_now = true }
+            if ours_now {
                 linked = append(linked, path)
-                if !listed(made, path) { made = append(made, path) }
+                // recorded at once, so a later failure cannot lose it
+                if !listed(made, path) {
+                    made = append(made, path)
+                    state_write(links_path(), join(made, "\n") + "\n")
+                }
             }
         }
         i = i + 1
     }
-    if len(made) > 0 { state_write(links_path(), join(made, "\n") + "\n") }
     println(json(SkillOut{ok: true, version: "1.0", skill: file, linked: linked, skipped: skipped, next: "Start a new agent session so it sees the skill. If your harness reads skills elsewhere: barnraise skill install --link <its skills folder>"}))
 }
 
@@ -166,15 +189,29 @@ func cmd_skill_uninstall(link) {
     check_skill_is_ours()
     dir := skill_dir()
     paths := recorded_links()
-    paths = append(paths, user_home() + "/.claude/skills/barnraise")
-    if link != "" { paths = append(paths, absolute(link) + "/barnraise") }
+    extra := []string{user_home() + "/.claude/skills/barnraise"}
+    if link != "" { extra = append(extra, absolute(link) + "/barnraise") }
+    e := 0
+    while e < len(extra) {
+        if !listed(paths, extra[e]) { paths = append(paths, extra[e]) }
+        e = e + 1
+    }
     unlinked := []string{}
+    not_removed := []LinkSkip{}
+    keep := []string{}
     i := 0
     while i < len(paths) {
+        found := pr_look(paths[i])
+        why := ""
+        if found < 0 { why = "cannot check it" }
         // only a link that points at our skill is ours to remove
-        if is_symlink(paths[i]) && pr_readlink(paths[i]) == dir {
-            if remove(paths[i]) != 0 { denied("cannot remove " + paths[i]) }
-            unlinked = append(unlinked, paths[i])
+        else if is_symlink(paths[i]) && pr_readlink(paths[i]) == dir {
+            if remove(paths[i]) != 0 { why = "cannot remove it" }
+            else { unlinked = append(unlinked, paths[i]) }
+        }
+        if why != "" {
+            not_removed = append(not_removed, LinkSkip{path: paths[i], why: why})
+            keep = append(keep, paths[i])
         }
         i = i + 1
     }
@@ -186,6 +223,8 @@ func cmd_skill_uninstall(link) {
     if dir_there(dir) { remove(dir) }
     left := ""
     if dir_there(dir) { left = dir }
-    remove(links_path())
-    println(json(SkillGone{ok: true, version: "1.0", removed: removed, unlinked: unlinked, left_behind: left}))
+    // forget only what is gone or not ours: the rest can be retried
+    if len(keep) > 0 { state_write(links_path(), join(keep, "\n") + "\n") }
+    else { remove(links_path()) }
+    println(json(SkillGone{ok: true, version: "1.0", removed: removed, unlinked: unlinked, not_removed: not_removed, left_behind: left}))
 }

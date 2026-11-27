@@ -186,5 +186,99 @@ class SkillTest(Installs):
 
 
 
+@unittest.skipIf(os.geteuid() == 0, "root can look anywhere")
+class PartialFailureTest(Installs):
+    """The six findings of the review on issue #2."""
+
+    def skill(self, *parts):
+        return self.p(".agents", "skills", "barnraise", *parts)
+
+    def lock(self, path, mode=0):
+        os.chmod(path, mode)
+        self.addCleanup(os.chmod, path, 0o700)
+
+    def record(self):
+        path = self.p(".barnraise", "skill-links")
+        if not os.path.exists(path):
+            return []
+        with open(path) as f:
+            return f.read().split()
+
+    def test_1_a_retry_records_a_link_made_before_an_interruption(self):
+        custom = self.p("custom")
+        self.cli("skill", "install", "--link", custom)
+        os.remove(self.p(".barnraise", "skill-links"))      # as if stopped before recording
+        self.cli("skill", "install", "--link", custom)
+        self.assertEqual(self.record(), [os.path.join(custom, "barnraise")])
+        self.cli("skill", "uninstall")
+        self.assertFalse(os.path.lexists(os.path.join(custom, "barnraise")))
+
+    def test_2_a_link_that_cannot_be_checked_is_reported_and_remembered(self):
+        mnt = self.p("mnt")
+        link = os.path.join(mnt, "barnraise")
+        self.cli("skill", "install", "--link", mnt)
+        self.lock(mnt)
+        code, out = self.cli("skill", "uninstall")
+        self.assertEqual(code, 0, out)
+        self.assertEqual([s["path"] for s in out["not_removed"]], [link])
+        self.assertEqual(self.record(), [link])
+        os.chmod(mnt, 0o700)
+        out = self.cli("skill", "uninstall")[1]
+        self.assertEqual((out["unlinked"], out["not_removed"]), ([link], []))
+        self.assertEqual(self.record(), [])
+        self.assertFalse(os.path.lexists(link))
+
+    def test_2_links_that_are_gone_or_no_longer_ours_are_forgotten(self):
+        a, b = self.p("a"), self.p("b")
+        self.cli("skill", "install", "--link", a)
+        self.cli("skill", "install", "--link", b)
+        os.remove(os.path.join(a, "barnraise"))
+        os.remove(os.path.join(b, "barnraise"))
+        self.put(os.path.join(b, "barnraise"), "theirs")
+        out = self.cli("skill", "uninstall")[1]
+        self.assertEqual((out["unlinked"], out["not_removed"]), ([], []))
+        self.assertEqual(self.record(), [])
+        self.assertEqual(self.text(os.path.join(b, "barnraise")), "theirs")
+
+    def test_3_a_failed_copy_leaves_no_temporary_file(self):
+        with open(os.path.join(ROOT, "src", "install.src")) as f:
+            code = f.read()
+        failure = code.split("if write_file_bytes(tmp, data) < 0 {")[1].split("}")[0]
+        self.assertIn("remove(tmp)", failure)
+
+    def test_4_uninstall_does_not_say_absent_when_it_cannot_look(self):
+        prefix = self.p("locked")
+        self.cli("install", "--prefix", prefix)
+        self.lock(prefix)
+        code, err = self.cli("uninstall", "--prefix", prefix)
+        self.assertEqual((code, err["type"]), (90, "permission_denied"))
+        os.chmod(prefix, 0o700)
+        self.assertTrue(os.path.exists(os.path.join(prefix, "barnraise")))
+        self.put(self.p("file"), "x")
+        self.assertEqual(self.cli("uninstall", "--prefix", self.p("file"))[1]["removed"], False)
+
+    def test_5_a_folder_that_cannot_be_made_does_not_stop_the_rest(self):
+        os.makedirs(self.p(".claude"))
+        self.put(self.p("afile"), "x")
+        code, out = self.cli("skill", "install", "--link", self.p("afile", "skills"))
+        self.assertEqual(code, 0, out)
+        claude = self.p(".claude", "skills", "barnraise")
+        self.assertEqual(out["linked"], [claude])
+        self.assertEqual([s["path"] for s in out["skipped"]], [self.p("afile", "skills", "barnraise")])
+        self.assertEqual(self.record(), [claude])
+
+    def test_6_one_link_that_cannot_be_removed_does_not_hide_the_others(self):
+        a, b, c = self.p("a"), self.p("b"), self.p("c")
+        for folder in (a, b, c):
+            self.cli("skill", "install", "--link", folder)
+        self.lock(b, 0o500)                                  # readable, not writable
+        code, out = self.cli("skill", "uninstall")
+        self.assertEqual(code, 0, out)
+        self.assertEqual(out["unlinked"], [os.path.join(a, "barnraise"), os.path.join(c, "barnraise")])
+        self.assertEqual([s["path"] for s in out["not_removed"]], [os.path.join(b, "barnraise")])
+        self.assertEqual(self.record(), [os.path.join(b, "barnraise")])
+        self.assertTrue(out["removed"])
+
+
 if __name__ == "__main__":
     unittest.main()

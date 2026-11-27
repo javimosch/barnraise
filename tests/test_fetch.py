@@ -1,5 +1,5 @@
 """Fetching a stranger's files must not run, place or name anything for them."""
-import base64, json, os, stat, unittest
+import base64, json, os, stat, subprocess, unittest
 
 from flowlib import SHA, TREE, Flow, blob
 
@@ -92,6 +92,16 @@ class FetchTest(Flow):
             self.repo(files)
             self.assertEqual(self.assert_fails(93)["type"], "scope_too_large")
             self.assertEqual([c for c in self.db()["log"] if "/blobs/" in c["path"]], [])
+
+    def test_long_fetches_report_progress_on_stderr_only(self):
+        self.repo({f"src/{i:02}": b"%d" % i for i in range(60)})
+        env = dict(os.environ, PATH=self.dir + os.pathsep + os.environ["PATH"],
+                   BARNRAISE_HOME=self.state, FAKE_DB=self.dbfile)
+        p = subprocess.run([self.bin, "fetch", "maya/tide#1", SHA, "src/"], capture_output=True,
+                           text=True, env=env, timeout=120)
+        self.assertEqual(p.returncode, 0, p.stderr)
+        self.assertEqual(len(json.loads(p.stdout)["manifest"]["files"]), 60)
+        self.assertEqual(p.stderr.splitlines(), ["fetching 60 files", "fetched 25 of 60", "fetched 50 of 60"])
 
     def test_truncated_listing_is_refused(self):
         self.repo({"src/a": b"x"}, truncated=True)

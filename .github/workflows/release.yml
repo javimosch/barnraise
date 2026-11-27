@@ -1,0 +1,36 @@
+name: release
+on:
+  push:
+    tags: ['v*']
+permissions:
+  contents: write
+jobs:
+  release:
+    # an older runner, so the binary also runs on older systems
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install machin (pinned, hash checked)
+        run: |
+          mkdir -p "$HOME/.local/bin"
+          curl -sSfL --retry 3 -o "$HOME/.local/bin/machin" https://github.com/javimosch/machin/releases/download/v0.146.3/machin-v0.146.3-linux-amd64
+          echo "a8b64caecd6583a44d9f0daa4c6b0fbc40ce7ebb8de2a070dd2b833e8727db57  $HOME/.local/bin/machin" | sha256sum -c -
+          chmod +x "$HOME/.local/bin/machin"
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+      - run: ./build.sh
+      - run: python3 -m unittest discover -s tests -v
+      - name: Check the tag against the program, then package
+        run: |
+          ./build.sh
+          got="v$(./barnraise version | python3 -c 'import sys,json;print(json.load(sys.stdin)["version"])')"
+          test "$got" = "$GITHUB_REF_NAME" || { echo "tag $GITHUB_REF_NAME but the program says $got"; exit 1; }
+          test -f "docs/releases/$GITHUB_REF_NAME.md"
+          mkdir dist
+          cp barnraise dist/barnraise-linux-x86_64
+          (cd dist && sha256sum barnraise-linux-x86_64 > SHA256SUMS)
+          echo "newest glibc symbol needed:"; objdump -T barnraise | grep -o 'GLIBC_[0-9.]*' | sort -uV | tail -1
+          ldd barnraise
+      - name: Publish as a pre-release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" dist/barnraise-linux-x86_64 dist/SHA256SUMS --prerelease --title "barnraise $GITHUB_REF_NAME (pre-release)" --notes-file "docs/releases/$GITHUB_REF_NAME.md"

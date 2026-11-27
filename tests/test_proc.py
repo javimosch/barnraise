@@ -13,7 +13,7 @@ class ProcTest(unittest.TestCase):
         with open(mfl, "w") as f:
             subprocess.run(["machin", "encode", "src/proc.src", "tests/proc_probe.src"],
                            cwd=ROOT, stdout=f, check=True)
-        subprocess.run(["machin", "build", mfl, "--cflags", "-I" + os.path.join(ROOT, "src"),
+        subprocess.run(["machin", "build", mfl, "--safe", "--cflags", "-I" + os.path.join(ROOT, "src"),
                         "-o", cls.bin], cwd=ROOT, check=True, capture_output=True)
 
     @classmethod

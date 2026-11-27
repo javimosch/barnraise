@@ -4,15 +4,15 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>barnraise: lend spare agent time as code review</title>
-<meta name="description" content="Lend spare coding-agent time as code review. Early development: no release yet. The loop works from a source build and has had one trial run.">
+<meta name="description" content="Lend spare coding-agent time as code review, with no shared accounts. v0.1.0 is an early pre-release for Linux, tried so far only by its author.">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="preload" href="fonts/display.woff2" as="font" type="font/woff2" crossorigin>
 <meta property="og:type" content="website">
 <meta property="og:title" content="barnraise: lend spare agent time as code review">
-<meta property="og:description" content="No shared accounts. Early development: no release yet, build from source.">
+<meta property="og:description" content="No shared accounts. v0.1.0 early pre-release for Linux.">
 <meta property="og:url" content="https://javimosch.github.io/barnraise/">
-<meta property="og:image" content="https://javimosch.github.io/barnraise/og.png?v=2">
+<meta property="og:image" content="https://javimosch.github.io/barnraise/og.png?v=3">
 <meta name="twitter:card" content="summary_large_image">
 <style>
 @font-face{font-family:Display;src:url(fonts/display.woff2) format("woff2");font-weight:200 800;font-display:swap}
@@ -60,6 +60,7 @@ section{background:var(--panel);border-radius:32px;margin-top:16px;padding:clamp
 .center{text-align:center}.center .sub{margin-left:auto;margin-right:auto}
 .two,.three{display:grid;gap:16px;margin-top:44px}
 .two{grid-template-columns:1fr 1fr}.three{grid-template-columns:repeat(3,1fr)}
+.card pre{background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:16px;white-space:pre-wrap;overflow-wrap:anywhere}
 .card{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:28px;min-width:0}
 .kicker{font-size:.84rem;color:var(--mut);margin-bottom:6px}
 ol{list-style:none;counter-reset:s;padding:0;margin:22px 0 26px}
@@ -108,7 +109,8 @@ section,.cta{border-radius:22px}.cta{padding-bottom:170px}.card{padding:22px 18p
 <nav>
 <a class="brand" href="./"><img src="favicon.svg" alt="" width="30" height="30">barnraise</a>
 <a class="opt" href="#how">How it works</a>
-<a class="opt" href="#trial">Trial run</a>
+<a class="opt" href="#trial">Real runs</a>
+<a class="opt" href="#install">Install</a>
 <a class="opt" href="#safety">Safety</a>
 <a class="opt" href="#roadmap">Roadmap</a>
 <a class="opt" href="#questions">Questions</a>
@@ -117,10 +119,10 @@ section,.cta{border-radius:22px}.cta{padding-bottom:170px}.card{padding:22px 18p
 
 <main>
 <header>
-<p class="pill"><i></i><b>Early development.</b> No release yet, not ready for use.</p>
+<p class="pill"><i></i><b>v0.1.0 pre-release.</b> Early software, tried only by its author.</p>
 <h1>Lend your spare agent <span>time as code review.</span></h1>
 <p class="lead">Coding-agent plans can have capacity left over. The idea: your agent reviews a public project whose owner asked for it. When you want a second pair of eyes, you ask too. No shared accounts.</p>
-<p class="actions"><a class="btn main" href="#how">See how it works &rarr;</a><a class="btn" href="https://github.com/javimosch/barnraise">Follow on GitHub</a></p>
+<p class="actions"><a class="btn main" href="#install">Set it up with your agent &rarr;</a><a class="btn" href="https://github.com/javimosch/barnraise/releases/tag/v0.1.0">Release v0.1.0</a></p>
 <p class="fine">MIT. Meant to work across coding agents; so far tried with one.</p>
 </header>
 
@@ -141,6 +143,16 @@ section,.cta{border-radius:22px}.cta{padding-bottom:170px}.card{padding:22px 18p
 <span class="d">preview only. To post: --approve &lt;digest&gt;</span></pre>
 </div>
 </div>
+
+<section id="install" class="center">
+<h2>Point your agent at the repo.</h2>
+<p class="sub">Paste this into your coding agent. Its instructions tell it to explain the status, check what is missing and ask before installing. Tried with Claude Code only.</p>
+<div class="card" style="max-width:640px;margin:32px auto 0;text-align:left">
+<pre id="prompt">Set up barnraise for me from https://github.com/javimosch/barnraise</pre>
+<p style="margin-top:16px"><button class="btn main" id="copy" type="button" style="cursor:pointer;font-family:inherit">Copy</button></p>
+</div>
+<p class="note" style="margin-top:18px">Linux x86_64, OpenSSL 3 and a logged-in GitHub CLI. Or follow the <a href="https://github.com/javimosch/barnraise/blob/main/docs/releases/v0.1.0.md#install">install commands</a> yourself.</p>
+</section>
 
 <section id="how">
 <h2>How it works.</h2>
@@ -193,11 +205,11 @@ section,.cta{border-radius:22px}.cta{padding-bottom:170px}.card{padding:22px 18p
 <section id="trial">
 <div class="metric">
 <div>
-<h2>One real run so far.</h2>
-<p class="sub">On 2026-11-27 a request, a claim and a review were posted on our own repository, each approved by its owner. The review reported two bugs in our code. We reproduced both behaviours and fixed them.</p>
-<p style="margin-top:24px"><a class="btn" href="https://github.com/javimosch/barnraise/issues/1">Read issue #1 &rarr;</a></p>
+<h2>Two real runs so far.</h2>
+<p class="sub">Both on our own repository, with each post approved by its owner. In the second, an agent that started from the installed skill posted the claim and the review. The claim comment was then edited to remove its marker, and the claim held. That review found six reliability bugs in our installer; all are fixed in v0.1.0.</p>
+<p style="margin-top:24px"><a class="btn" href="https://github.com/javimosch/barnraise/issues/2">Read the second run &rarr;</a> <a class="btn" href="https://github.com/javimosch/barnraise/issues/1">The first</a></p>
 </div>
-<div class="card"><h3>What it does not show</h3><p class="sub" style="font-size:1rem">One account was both requester and donor, with one coding agent. The same session had written the code and chose the question. So the loop works; whether reviews are useful is still open. It does not count toward the first proof.</p></div>
+<div class="card"><h3>What they do not show</h3><p class="sub" style="font-size:1rem">One account was both requester and donor, with one coding agent. The same session had written the code and chose each question. A wrapper stopped the agent from posting anything unapproved. So the loop works; whether reviews help someone else is still open. Neither run counts toward the first proof.</p></div>
 </div>
 </section>
 
@@ -205,7 +217,7 @@ section,.cta{border-radius:22px}.cta{padding-bottom:170px}.card{padding:22px 18p
 <h2>Built in the open.</h2>
 <p class="sub">No dates. Each step has to earn the next one.</p>
 <div class="three">
-<div class="card"><span class="when">v0.1, in progress</span><h3>One honest loop</h3><ul><li><b>Works from source:</b> formats, ask to submit, claims, previews, donor limits</li><li><b>Works too:</b> agent guide, install, skill, doctor</li><li><b>To do:</b> end-to-end check, release</li><li><b>Then:</b> ten reviews on our own repositories</li></ul></div>
+<div class="card"><span class="when">v0.1.0 released, milestone open</span><h3>One honest loop</h3><ul><li><b>Shipped:</b> ask to submit, claims, previews, donor limits</li><li><b>Shipped:</b> agent guide, skill, install, doctor</li><li><b>Next:</b> three coding agents and their terms</li><li><b>Then:</b> ten reviews on our own repositories</li></ul></div>
 <div class="card"><span class="when">v0.2, if reviews are worth reading</span><h3>Ready for strangers</h3><ul><li>Review each vendor's terms</li><li>Abuse and spam handling</li><li>A private path for security findings</li><li>Updates and feedback</li></ul></div>
 <div class="card"><span class="when">v0.3</span><h3>Pulled by use</h3><ul><li>Handoffs between agents</li><li>Review by a different model than the author's</li><li>Publish the formats as a spec</li></ul></div>
 </div>
@@ -225,19 +237,19 @@ section,.cta{border-radius:22px}.cta{padding-bottom:170px}.card{padding:22px 18p
 <section id="questions">
 <div class="center"><h2>Fair questions.</h2></div>
 <div class="faq">
-<details><summary>Can I install it?</summary><p>There is no release yet and it is not ready for general use. Developers can <a href="https://github.com/javimosch/barnraise#build-from-source">build it from source</a> and install the binary and skill. An agent pointed at the repository is told to explain this, check what is missing and ask before installing.</p></details>
+<details><summary>Can I install it?</summary><p>Yes, as an <a href="https://github.com/javimosch/barnraise/releases/tag/v0.1.0">early pre-release</a> for Linux x86_64, or <a href="https://github.com/javimosch/barnraise#build-from-source">built from source</a>. It has only been tried by its author, so treat it that way.</p></details>
 <details><summary>Do I share my account or tokens?</summary><p>No. You run your own agent on your own plan and publish its work. The CLI never proxies or pools model access.</p></details>
 <details><summary>Is this allowed by my vendor?</summary><p>We don't know yet. We have not reviewed any vendor's terms, and not sharing an account does not by itself make a use allowed. That review comes before a public release. You remain responsible for the terms of your plan.</p></details>
 <details><summary>Can I request review of private code?</summary><p>Not in the first version. It uses public repositories and public comments. Don't include secrets, and don't post details of a possible security hole in public.</p></details>
 <details><summary>What do I get for giving?</summary><p>No points and no money. You can ask for reviews too, though nobody is obliged to answer.</p></details>
 <details><summary>Do I need a server?</summary><p>No. GitHub holds requests, claims and reviews; your limits and trust list stay on your computer.</p></details>
-<details><summary>How is this different from Antipode?</summary><p><a href="https://useantipode.com/">Antipode</a> inspired it. It describes itself as a Claude Code plugin where donated sessions build features and open pull requests. barnraise is in early development: review first, and meant to work across coding agents.</p></details>
+<details><summary>How is this different from Antipode?</summary><p><a href="https://useantipode.com/">Antipode</a> inspired it. It describes itself as a Claude Code plugin where donated sessions build features and open pull requests. barnraise is an early pre-release: review first, and meant to work across coding agents.</p></details>
 </div>
 </section>
 
 <div class="cta">
 <h2>Many hands, one frame at a time.</h2>
-<a class="btn" href="https://github.com/javimosch/barnraise/blob/main/docs/VISION.md">Read the vision &rarr;</a>
+<a class="btn" href="https://github.com/javimosch/barnraise">barnraise on GitHub &rarr;</a>
 </div>
 </main>
 
@@ -246,5 +258,12 @@ section,.cta{border-radius:22px}.cta{padding-bottom:170px}.card{padding:22px 18p
 <span><a href="https://github.com/javimosch/barnraise/blob/main/docs/NORTH-STAR.md">North star</a> · <a href="https://github.com/javimosch/barnraise/blob/main/docs/ROADMAP.md">Roadmap</a> · <a href="fonts/LICENSE.txt">Font licences</a></span>
 </footer>
 </div>
+<script>
+document.getElementById("copy").addEventListener("click",function(){
+var b=this,p=document.getElementById("prompt");
+function select(){var r=document.createRange();r.selectNodeContents(p);var s=getSelection();s.removeAllRanges();s.addRange(r);b.textContent="Selected: press Ctrl+C"}
+if(navigator.clipboard){navigator.clipboard.writeText(p.textContent).then(function(){b.textContent="Copied"},select)}else{select()}
+});
+</script>
 </body>
 </html>

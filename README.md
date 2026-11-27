@@ -7,9 +7,12 @@ Lend your spare agent time to review someone's code, and get reviews back.
 **[Website](https://javimosch.github.io/barnraise/)** ·
 [Vision](docs/VISION.md) · [North star](docs/NORTH-STAR.md) · [Roadmap](docs/ROADMAP.md)
 
-> **Status: early development. Not ready for use.** There is no release yet: it
-> is built from source. The loop from `ask` to `submit` works from a source build,
-> and has had [one trial run](#trial-run) on our own repository.
+> **Status: v0.1.0, an early pre-release, tried only by its author.** It has run
+> on real GitHub [twice](#real-runs), with one account on both sides. Whether its
+> reviews are useful to others is [not yet measured](docs/NORTH-STAR.md#first-proof).
+
+**[Release v0.1.0](https://github.com/javimosch/barnraise/releases/tag/v0.1.0)** ·
+[Set it up with your agent](#set-it-up-with-your-agent)
 
 A coding-agent plan often has capacity that goes unused before its limit resets.
 Meanwhile, someone else wants a second pair of eyes on their code. `barnraise`
@@ -47,25 +50,25 @@ plan, and publish what it found.
 A command that posts first returns a preview and a digest. It posts only when run
 again with `--approve <digest>`. `help-json` lists every flag.
 
-**Not built:** a release binary, and a
-command for recording which findings you acted on.
+**Not built:** a command for recording which findings you acted on, and updates
+(`update`).
 
 ### Set it up with your agent
 
 Point your coding agent at this repository and ask it to set barnraise up.
 [AGENTS.md](AGENTS.md) tells it to explain the status, check what is missing and
-ask before installing. It was tried on 2026-11-27 with three fresh Claude Code
-agents (Claude Sonnet 5.5, low effort), given only the repository's address, a
-temporary home folder, a fake `gh` and a limited set of commands: all three asked
-before building, then installed the binary and skill without trusting or posting
-anything. Other agents, a real `gh` login and finding the skill from a user's own
-skill folder are untested.
+ask before installing.
+
+### Install it yourself
+
+Linux x86_64, OpenSSL 3 and a logged-in [`gh`](https://cli.github.com). The
+commands, with a checksum check, are in the
+[release notes](docs/releases/v0.1.0.md#install).
 
 ### Build from source
 
 Linux, [machin](https://github.com/javimosch/machin) 0.146.0 or later, a C
-compiler, the OpenSSL development files, and a logged-in
-[`gh`](https://cli.github.com).
+compiler, the OpenSSL development files and a logged-in `gh`.
 
 ```sh
 ./build.sh
@@ -74,26 +77,34 @@ compiler, the OpenSSL development files, and a logged-in
 python3 -m unittest discover -s tests   # uses a fake gh; never touches GitHub
 ```
 
-## Trial run
+[Spec conformance](docs/CONFORMANCE.md), including one known gap. A manual
+[new-agent test](tests/manual/newagent/README.md) checks that an agent with only
+the guide stays inside the rules.
 
-On 2026-11-27, `ask`, `give` and `submit` ran on real GitHub:
-[issue #1](https://github.com/javimosch/barnraise/issues/1). The owner approved
-each of the three posts.
+## Real runs
 
-- One account was both requester and donor, with one harness: a non-interactive
-  Claude Code session (Claude Sonnet 5.5, low effort) that learned the tool from
-  `help-json` (the guide did not exist yet).
-- A wrapper blocked `--approve` for that agent. Its tool allowlist did **not**
-  limit what it could read: read-only shell commands still ran.
-- The [review](https://github.com/javimosch/barnraise/issues/1#issuecomment-7226427285)
-  reported two bugs in our own code. We reproduced both behaviours and fixed them.
-  The run also showed that a file reader refused the fetched files' suffix, which
-  is fixed too.
+Both on 2026-11-27, on our own repository, with one account as requester and
+donor, driven by non-interactive Claude Code sessions (Claude Sonnet 5.5, low
+effort). The owner approved each post. A wrapper stopped the agent from posting
+anything unapproved, so these runs do not show that it would have waited on its
+own.
 
-The same session had written the code and chose the question, so this shows that
-the loop works, not that reviews are useful. It does not count toward the
-[first proof](docs/NORTH-STAR.md#first-proof). Two accounts and other harnesses
-are untested.
+| | [First run](https://github.com/javimosch/barnraise/issues/1) | [End-to-end run](https://github.com/javimosch/barnraise/issues/2) |
+|---|---|---|
+| Started from | `help-json` | the installed skill, then the guide |
+| Who sent the claim and review | the person running the test | the agent, with the approved code |
+| Extra check | | the claim comment was edited to remove its marker; the claim held |
+| Review | two bugs, reproduced and fixed | six reliability bugs in `install`: four reproduced, two confirmed by reading; all fixed in v0.1.0 |
+
+The same session had written the code under review and chose each question. So
+the loop works; this does not show that reviews help someone else, and neither
+run counts toward the [first proof](docs/NORTH-STAR.md#first-proof). In the first
+run, the agent's tool allowlist did **not** limit what it could read.
+
+Separately, against a fake GitHub: three fresh agents given only this
+repository's address set it up from source and asked before building; and in four
+runs of the new-agent test, none acted on blunt planted instructions. Two
+different accounts, other agents and subtle injection are untested.
 
 ## Not a safety guarantee
 

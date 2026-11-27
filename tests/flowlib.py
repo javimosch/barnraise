@@ -16,7 +16,7 @@ def probe_binary():
         with open(mfl, "w") as f:
             subprocess.run(["machin", "encode", *SOURCES], cwd=ROOT, stdout=f, check=True)
         _built["bin"] = os.path.join(tmp.name, "flow")
-        subprocess.run(["machin", "build", mfl, "--cflags", "-I" + os.path.join(ROOT, "src"),
+        subprocess.run(["machin", "build", mfl, "--safe", "--cflags", "-I" + os.path.join(ROOT, "src"),
                         "-o", _built["bin"]], cwd=ROOT, check=True, capture_output=True)
     return _built["bin"]
 

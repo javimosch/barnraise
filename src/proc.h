@@ -197,3 +197,12 @@ static char* pr_env_names(void) {
     return pr_names;
 }
 static long long pr_uid(void) { return (long long)geteuid(); }
+
+/* 1: something is there (a link counts). 0: nothing is. -1: cannot tell, e.g.
+ * a folder on the way cannot be searched. machin's stat() says "missing" for
+ * both of the last two. */
+static long long pr_look(const char* path) {
+    struct stat s;
+    if (lstat(path, &s) == 0) return 1;
+    return (errno == ENOENT || errno == ENOTDIR) ? 0 : -1;
+}

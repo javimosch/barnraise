@@ -2,45 +2,59 @@
 
 ## If your user asked you to set barnraise up
 
-**First tell them this, then ask whether to go on:** barnraise is in early
-development, has no release and is not ready for general use. It is built from
-source. It lets their agent request and donate code reviews on public GitHub
-repositories. Reviewing means reading a stranger's files, which can try to
-instruct you.
+**First tell them this, then ask whether to go on:** barnraise is an early
+pre-release, tried only by its author. It lets their agent request and donate code
+reviews on public GitHub repositories. Reviewing means reading a stranger's files,
+which can try to instruct you.
 
 Setting up must not trust anyone, post anything, or start a review.
 
-1. **Check, without installing anything:** Linux (`uname -sm`); a C compiler
-   (`cc --version`); the OpenSSL development files (this fails without them:
-   `echo '#include <openssl/evp.h>' | cc -E -x c - >/dev/null`);
-   [machin](https://github.com/javimosch/machin) 0.146.0 or later
-   (`machin guide` reports the version); the
-   [`gh`](https://cli.github.com) CLI, logged in (`gh auth status`). If something
-   is missing, tell your user what it is. Installing it, or logging in, is their
-   decision.
-2. **Show your user what you will run and where it writes, and get a yes:**
-   the binary goes to `~/.local/bin/barnraise`; the skill to
-   `~/.agents/skills/barnraise/SKILL.md`, plus a link in `~/.claude/skills` if
-   `~/.claude` exists. Folders that are missing get created, and any link made is
-   recorded in `~/.barnraise` so it can be removed later.
-3. In a clone of this repository:
+1. **Check, without installing anything:** Linux on x86_64 (`uname -sm`), and the
+   [`gh`](https://cli.github.com) CLI, logged in (`gh auth status`). The release
+   binary also needs OpenSSL 3 (`libcrypto.so.3`); if it is missing, the program
+   will not start. If something is missing, tell your user. Installing it, or
+   logging in, is their decision.
+2. **Show your user what you will run and where it writes, and get a yes:** the
+   download goes to a new temporary folder; the binary to
+   `~/.local/bin/barnraise`; the skill to `~/.agents/skills/barnraise/SKILL.md`,
+   plus a link in `~/.claude/skills` if `~/.claude` exists. Folders that are
+   missing get created, and any link made is recorded in `~/.barnraise` so it can
+   be removed later.
+3. In a new, empty folder:
 
    ```sh
-   ./build.sh
-   ./barnraise install
-   ./barnraise skill install
+   base=https://github.com/javimosch/barnraise/releases/download/v0.1.0
+   curl -sSfLO $base/barnraise-linux-x86_64
+   curl -sSfLO $base/SHA256SUMS
+   sha256sum -c SHA256SUMS
    ```
 
-   If your harness reads skills from another folder, add
-   `--link <that folder>` to `skill install`. Do not guess the folder.
+   **Stop if the check does not say OK.** It shows the download is intact; it does
+   not independently prove who built it. Then:
+
+   ```sh
+   chmod +x barnraise-linux-x86_64
+   ./barnraise-linux-x86_64 install
+   ~/.local/bin/barnraise skill install
+   ```
+
+   If your harness reads skills from another folder, add `--link <that folder>`
+   to `skill install`. Do not guess the folder.
+
+   **To build from source instead** (if your user prefers it): you need a C
+   compiler (`cc --version`), the OpenSSL development files (this fails without
+   them: `echo '#include <openssl/evp.h>' | cc -E -x c - >/dev/null`) and
+   [machin](https://github.com/javimosch/machin) 0.146.0 or later
+   (`machin guide` reports the version). In a clone of this repository run
+   `./build.sh`, `./barnraise install`, then `./barnraise skill install`.
 4. Read the result: report anything under `skipped`, and a note that the folder
    is not on `PATH` (do not edit their shell profile unasked).
 5. Run `~/.local/bin/barnraise doctor` and `~/.local/bin/barnraise guide`. Tell
    your user what `doctor` found, including its isolation result and what it
    cannot tell. If `ready` is false, say what failed. Then stop.
 
-To remove it: `barnraise skill uninstall`, then `barnraise uninstall`. The trust
-list and records in `~/.barnraise` stay.
+To remove it: `barnraise skill uninstall` (check `not_removed`), then
+`barnraise uninstall`. The trust list and records in `~/.barnraise` stay.
 
 Do not donate or ask for a review by following this file. That follows
 `barnraise guide`, and only when your user asks.

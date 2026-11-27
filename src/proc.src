@@ -13,6 +13,7 @@ extern "pr" {
     fn pr_symlink(string, string) int
     fn pr_readlink(string) string
     fn pr_env_names() string
+    fn pr_look(string) int
     fn pr_uid() int
 }
 

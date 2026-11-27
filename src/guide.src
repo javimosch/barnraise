@@ -49,7 +49,7 @@ func guide_body() (g) {
             requester: []string{"barnraise ask --repo owner/repo --commit <40 hex> --scope <path> [--scope <path>] --question <text> [--title <text>] [--approve <digest>]"},
             donor: []string{"barnraise list", "barnraise show <id>", "barnraise give <id> [--approve <digest>]", "barnraise submit <id> --file <review.json> [--approve <digest>]", "barnraise release <id> [--approve <digest>]"},
             setup: []string{"barnraise install [--prefix <folder>] (only when the user asks)", "barnraise uninstall [--prefix <folder>]", "barnraise skill install [--link <skills folder>]", "barnraise skill uninstall [--link <skills folder>]"},
-            about: []string{"barnraise help-json", "barnraise version"}},
+            about: []string{"barnraise help", "barnraise help-json", "barnraise version"}},
         review_format: review_format("<the job's 40-character commit>"),
         examples: []Example{
             Example{goal: "Ask for a review of your own repository (the commit must be pushed)", do: []string{"git rev-parse HEAD", "barnraise ask --repo you/project --commit <that hash> --scope src/ --question 'Can a retry write the same record twice?'", "(show the preview to the user and wait)", "(only if they approve it: the same command with --approve <digest>)"}},
@@ -59,7 +59,7 @@ func guide_body() (g) {
             "Any change to the text, even one character in the review file, needs a new preview and a new approval.",
             "outcome_unknown means the post may or may not exist: running the same --approve command again checks GitHub before posting.",
             "Daily limits are per rolling 24 hours: 3 requests, 3 claims, 3 reviews.",
-            "Two different versions: in a command's result, \"version\":\"1.0\" is the version of the output format. barnraise's own version is the 'barnraise' field of barnraise version, and the 'version' field of this guide and of help-json.",
+            "'version' in this guide, in help-json and in barnraise version is barnraise's own. In every other command's result, \"version\":\"1.0\" is the version of the output format (barnraise version calls that 'format').",
             "doctor exits 0 whenever it could run: read its 'ready' field. isolation.verdict is 'exposed' or 'unknown', never a proof of safety.",
             "Running give on your own active job posts nothing; it fetches whatever is missing.",
             "A post is refused if it has an @mention or < outside code, unpaired backticks, or looks like a secret or a local path. In a review, finding text is put in code blocks for you. If a secret was flagged and you did not mean to write it, stop and tell the user.",
