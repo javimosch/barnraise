@@ -36,7 +36,7 @@ class FetchTest(Flow):
         m, job = out["manifest"], out["dir"]
         self.assertEqual(job, os.path.join(self.state, "jobs", "maya_tide_1"))
         self.assertEqual(self.tree_on_disk(job),
-                         [f"files/{i:04}.data" for i in range(1, 6)] + ["manifest.json"])
+                         [f"files/{i:04}.txt" for i in range(1, 6)] + ["manifest.json"])
         with open(os.path.join(job, "manifest.json")) as f:
             self.assertEqual(json.load(f), m)
         for entry in m["files"]:

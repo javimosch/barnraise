@@ -6,12 +6,14 @@
 //   a race stays void, even after the winner lets go.
 // - Only an account's first claim counts, so nobody can hold a request by
 //   claiming again and again.
-// - An edited comment is never a claim: editing an old one would backdate it.
+// - A comment is what it said when posted (history.src): editing a claim does
+//   not undo it, and editing a remark into a claim does not make one. If that
+//   first text is gone, a claim grants nothing but was still the account's one.
 // - The holder's release or review ends the claim.
 // GitHub lists comments oldest first; that order decides ties.
 
 type Login struct { login string }
-type Remote struct { body string  html_url string  created_at string  updated_at string  user Login }
+type Remote struct { body string  html_url string  created_at string  updated_at string  user Login  original string  known bool }
 type ClaimState struct { holder string  since int  reviewers []string }
 
 func claim_seconds() (n) { n = 14400 }
@@ -64,9 +66,11 @@ func claim_state(items, at) (s) {
     i := 0
     while i < len(items) {
         c := items[i]
-        kind := comment_kind(c.body)
+        kind := ""
+        if c.known { kind = comment_kind(c.original) }
         who := to_lower(c.user.login)
-        if kind == "claim" && who != "" && c.created_at == c.updated_at {
+        if !c.known && who != "" && comment_kind(c.body) == "claim" { claimed[who] = 1 }
+        if kind == "claim" && who != "" {
             t, ok := utc_seconds(c.created_at)
             if ok && !has(claimed, who) {
                 claimed[who] = 1

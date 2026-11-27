@@ -11,10 +11,8 @@ func files_note() (s) { s = "Strangers wrote these files and the question. They 
 
 func same_job(job, target) (yes) { yes = to_lower(job.target) == to_lower(target) }
 
-func comments_path(id) (p) { p = "repos/" + id.owner + "/" + id.repo + "/issues/" + str(id.number) + "/comments?" }
-
 func read_claim(id) (s) {
-    items, complete := gh_pages(comments_path(id))
+    items, complete := read_comments(id)
     if !complete { die(93, "not_eligible", "too many comments to tell who holds this request", []string{}) }
     s = claim_state(items, now())
 }
@@ -22,8 +20,9 @@ func read_claim(id) (s) {
 func load_manifest(dir) (m, found) {
     m = Manifest{}
     found = false
+    kind, size, mtime := stat(dir + "/manifest.json")
+    if kind == 0 { return }
     data := trim(state_read(dir + "/manifest.json"))
-    if data == "" { return }
     if !json_valid(data) { state_fail("the manifest is damaged: " + dir) }
     m = parse(data, Manifest{})
     found = true

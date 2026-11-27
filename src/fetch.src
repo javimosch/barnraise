@@ -2,10 +2,11 @@
 // No git clone and no archive, so nothing from the repository is ever executed
 // or chooses where it is written.
 //
-// Every file is stored as files/NNNN.data and manifest.json maps it to its real
+// Every file is stored as files/NNNN.txt and manifest.json maps it to its real
 // path. No name from the repository exists on disk: no traversal, no collision,
 // and no CLAUDE.md, AGENTS.md or .claude/ for a coding agent to load by itself.
 // This does not stop an agent from following text that it reads.
+// (.txt because some file readers refuse an unknown suffix such as .data.)
 
 type TreeItem struct { path string  mode string  sha string  size int }
 type Stored struct { stored string  path string  size int  lines int }
@@ -111,7 +112,7 @@ func scan(data) (lines) {
 func stored_name(n) (s) {
     s = str(n)
     while len(s) < 4 { s = "0" + s }
-    s = "files/" + s + ".data"
+    s = "files/" + s + ".txt"
 }
 
 // remove_job deletes a job folder barnraise made. remove() refuses a folder
@@ -120,7 +121,7 @@ func remove_job(dir) {
     names := list_dir(dir + "/files")
     i := 0
     while i < len(names) {
-        if has_suffix(names[i], ".data") { remove(dir + "/files/" + names[i]) }
+        if regex_match(names[i], "^[0-9]{4}\\.txt$") { remove(dir + "/files/" + names[i]) }
         i = i + 1
     }
     remove(dir + "/files")

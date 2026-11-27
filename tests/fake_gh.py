@@ -7,6 +7,35 @@ path_db = os.environ["FAKE_DB"]
 with open(path_db) as f:
     db = json.load(f)
 args = sys.argv[1:]
+if args[:2] == ["api", "graphql"]:
+    fields = dict(a.split("=", 1) for f, a in zip(args, args[1:]) if f in ("-f", "-F"))
+    db["log"].append({"method": "QUERY", "path": "graphql", "body": json.dumps(fields), "host": os.environ.get("GH_HOST")})
+    route = f"repos/{fields['owner']}/{fields['name']}/issues/{fields['number']}/comments"
+    nodes = []
+    for c in db["comments"].get(route, []):
+        if c.get("history") == "missing":
+            continue
+        edited = c.get("updated_at") != c.get("created_at")
+        version = {"editedAt": c.get("created_at"), "deletedAt": None, "diff": c.get("original", c["body"])}
+        if c.get("history") == "deleted":
+            version.update(deletedAt=c.get("updated_at"), diff=None)
+        if c.get("history") == "truncated":
+            version["editedAt"] = c.get("updated_at")
+        nodes.append({"url": c["html_url"], "createdAt": c.get("created_at"),
+                      "lastEditedAt": c.get("updated_at") if edited else None,
+                      "userContentEdits": {"nodes": [version] if edited else []}})
+    start = int(fields.get("after", "0"))
+    out = {"data": {"repository": {"issue": {"comments": {
+        "pageInfo": {"hasNextPage": start + 100 < len(nodes), "endCursor": str(start + 100)},
+        "nodes": nodes[start:start + 100]}}}}}
+    if db.get("graphql") == "error":
+        out = {"errors": [{"message": "no"}], "data": None}
+    if db.get("graphql") == "partial":          # errors beside plausible data
+        out["errors"] = [{"message": "some of this is missing"}]
+    with open(path_db, "w") as f:
+        json.dump(db, f)
+    print(json.dumps(out))
+    sys.exit(0)
 assert args[0] == "api" and args[1] == "--method", args
 method, url = args[2], urlsplit(args[3])
 route, query = url.path, parse_qs(url.query)

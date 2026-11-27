@@ -108,13 +108,15 @@ func check_target(p) (c) {
         issue := gh_api(base + "/issues/" + str(id.number))
         why := eligibility(id.owner, issue, gh_api(base))
         if why != "" { die(93, "not_eligible", why, []string{}) }
-        items, complete = gh_pages(base + "/issues/" + str(id.number) + "/comments?")
+        items, complete = read_comments(id)
     }
     if !complete { die(93, "not_eligible", "too many items to check for duplicates", []string{}) }
     if p.kind != "request" { c.claim = claim_state(items, now()) }
     i := 0
     while i < len(items) {
-        if to_lower(items[i].user.login) == c.me && has_prefix(items[i].body, prefix) {
+        // a comment counts as yours if it says so now, or said so when posted
+        said := items[i].known && has_prefix(items[i].original, prefix)
+        if to_lower(items[i].user.login) == c.me && (said || has_prefix(items[i].body, prefix)) {
             c.found = items[i]
             c.exists = true
         }
@@ -209,7 +211,7 @@ func post(plan, approve, command) (posted, url, already) {
         // a post whose outcome we never learned: adopt it instead of repeating it
         i := 0
         while i < len(entries) {
-            if approve != "" && same_slot(entries[i], p) && entries[i].state == "unknown" && entries[i].digest == digest && trim(c.found.body) == trim(p.body) {
+            if approve != "" && same_slot(entries[i], p) && entries[i].state == "unknown" && entries[i].digest == digest && (trim(c.found.body) == trim(p.body) || trim(c.found.original) == trim(p.body)) {
                 record(p, entries, digest, c.found.html_url)
                 posted = true
                 url = c.found.html_url

@@ -5,7 +5,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SHA = "c" * 40
 TREE = "d" * 40
 SOURCES = ["src/errors.src", "src/proc.src", "src/formats.src", "src/gh.src", "src/state.src",
-           "src/trust.src", "src/markdown.src", "src/leaks.src", "src/claimstate.src", "src/post.src", "src/fetch.src", "tests/flow_probe.src"]
+           "src/trust.src", "src/markdown.src", "src/leaks.src", "src/claimstate.src", "src/history.src", "src/post.src", "src/fetch.src", "tests/flow_probe.src"]
 _built = {}
 
 

@@ -1,6 +1,7 @@
 // state: files under ~/.barnraise (or $BARNRAISE_HOME). A file that exists but
 // cannot be read or understood is an error, never "empty": treating it as empty
-// would reset the donor's limits.
+// would reset the donor's limits. barnraise never writes an empty file, so an
+// empty one is a fault. "No job" is no file.
 
 type Entry struct { ts int  kind string  target string  commit string  digest string  state string  url string }
 type Job struct { target string  commit string }
@@ -26,17 +27,29 @@ func state_read(path) (data) {
     kind, size, mtime := stat(path)
     if kind == 0 { return }
     data = read_file(path)
-    if kind != 1 || (data == "" && size > 0) { state_fail("cannot read " + path) }
+    if kind != 1 || data == "" { state_fail("cannot read " + path + " (it is empty, or not a readable file)") }
 }
 
 func state_write(path, data) {
     ensure_dir(home_dir())
     tmp := path + ".tmp." + to_hex(rand_bytes(6))
-    if write_file(tmp, data) < 0 { state_fail("cannot write " + path) }
+    content := data
+    if content == "" { content = "\n" }
+    // reach the disk before and after the rename, or a power loss can leave an
+    // empty or old file
+    if write_file(tmp, content) < 0 || fsync(tmp) != 0 {
+        remove(tmp)
+        state_fail("cannot write " + path)
+    }
     if pr_rename(tmp, path) != 0 {
         remove(tmp)
         state_fail("cannot replace " + path)
     }
+    sync_dir(home_dir())
+}
+
+func sync_dir(path) {
+    if fsync(path) != 0 { state_fail("cannot make the change in " + path + " durable") }
 }
 
 func state_lock() {
@@ -83,8 +96,9 @@ func job_path() (p) { p = home_dir() + "/job" }
 func job_read() (job, active) {
     job = Job{}
     active = false
+    kind, size, mtime := stat(job_path())
+    if kind == 0 { return }
     data := trim(state_read(job_path()))
-    if data == "" { return }
     if !json_valid(data) { state_fail("the job file is damaged: " + job_path()) }
     job = parse(data, Job{})
     if job.target == "" || job.commit == "" { state_fail("the job file is damaged: " + job_path()) }
@@ -93,4 +107,9 @@ func job_read() (job, active) {
 
 func job_set(target, commit) { state_write(job_path(), json(Job{target: target, commit: commit}) + "\n") }
 
-func job_clear() { state_write(job_path(), "") }
+func job_clear() {
+    remove(job_path())
+    kind, size, mtime := stat(job_path())
+    if kind != 0 { state_fail("cannot remove " + job_path()) }
+    sync_dir(home_dir())
+}

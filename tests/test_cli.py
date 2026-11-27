@@ -78,6 +78,12 @@ class CliTest(unittest.TestCase):
         code, err = self.cli("trust", "add", "maya", path=only)
         self.assertEqual((code, err["error"]["type"]), (90, "gh_missing"))
 
+    def test_an_emptied_trust_list_is_not_left_as_an_empty_file(self):
+        self.cli("trust", "add", "maya")
+        self.cli("trust", "rm", "maya")
+        self.assertGreater(os.path.getsize(os.path.join(self.state, "trusted")), 0)
+        self.assertEqual(self.cli("trust", "ls")[1]["trusted"], [])
+
     def test_unreadable_list_is_not_treated_as_empty(self):
         os.makedirs(os.path.join(self.state, "trusted"))
         self.assertEqual(self.cli("trust", "ls")[0], 94)

@@ -52,7 +52,7 @@ func read_request(owner, repo_name, number, issue, repo_doc) (item, why) {
 // false when there are too many comments to say.
 func with_state(item, owner, repo_name, number, me) (out, complete) {
     out = item
-    items, all := gh_pages("repos/" + owner + "/" + repo_name + "/issues/" + str(number) + "/comments?")
+    items, all := read_comments(Id{owner: owner, repo: repo_name, number: number})
     complete = all
     if !all { return }
     s := claim_state(items, now())

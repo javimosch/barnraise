@@ -108,7 +108,13 @@ calls. Who holds a request is worked out from its comments alone, oldest first:
 - A claim counts only if nobody held the request when it was made. A claim that
   lost a race stays void after the winner lets go, with no further post.
 - Only an account's first claim counts, so claiming again cannot extend a hold.
-- An edited comment is never a claim: editing an old one would backdate it.
+- **A comment counts as what it said when posted.** Editing or rewording a claim
+  does not undo it, and editing an old remark into a claim does not make one. The
+  first text comes from GitHub's edit history, read only when a comment was
+  edited. If it cannot be read, the command fails. If the author deleted that old
+  version, a claim grants nothing but still used up the account's one claim.
+- **A deleted comment leaves no trace**, so deleting a claim does undo it: the
+  account can claim again, and a claim that lost to it can take over.
 - The holder's release or review ends the claim.
 
 `give` fetches nothing until the comments show that its claim holds. Run again on
@@ -133,7 +139,7 @@ take turns holding a request.
 - Check every file against its git blob hash. Write nothing unless all pass.
 - Caps: 200 files, 1 MiB per file, 2 MiB in total.
 - **No repository name reaches the disk:** files are stored as
-  `files/0001.data` and so on, and `manifest.json` maps each to its real path.
+  `files/0001.txt` and so on, and `manifest.json` maps each to its real path.
 
 Coding agents load files such as `AGENTS.md`, `CLAUDE.md` or `.claude/`
 automatically. Numbered names need no list of risky names, and also rule out path

@@ -133,12 +133,26 @@ class PostTest(Flow):
     def test_damaged_state_stops_posting(self):
         for name in ("ledger", "job"):
             path = os.path.join(self.state, name)
-            for junk in ("not json\n", "{}\n"):
+            # an empty file is a fault (an unsynced write), not "nothing posted"
+            for junk in ("not json\n", "{}\n", ""):
                 with open(path, "w") as f:
                     f.write(junk)
                 self.assertEqual(self.post()[0], 94, (name, junk))
             os.remove(path)
         self.assertEqual(self.posts(), [])
+
+    def test_state_files_are_never_left_empty(self):
+        digest = self.preview()
+        self.mode("refused")
+        self.post(approve=digest)                     # removes the only ledger entry
+        self.mode("ok")
+        self.send()
+        self.send(kind="release", body="Releasing.")  # ends the job
+        self.assertFalse(os.path.exists(os.path.join(self.state, "job")), "no job means no file")
+        for name in os.listdir(self.state):
+            path = os.path.join(self.state, name)
+            if os.path.isfile(path) and name != "lock":
+                self.assertGreater(os.path.getsize(path), 0, name)
 
     def test_refused_post_leaves_no_trace(self):
         digest = self.preview()

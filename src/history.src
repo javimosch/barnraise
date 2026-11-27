@@ -1,0 +1,113 @@
+// history: what each comment said when it was posted.
+//
+// Markers are judged by that first text. Otherwise editing a claim would erase
+// it, and editing an old remark into a claim would backdate it. The REST list
+// gives only the current text, so when a comment was edited its history is read
+// through GraphQL. A DELETED comment leaves no trace in either: deleting a claim
+// still undoes it.
+
+type Version struct { editedAt string  deletedAt string  diff string }
+type Versions struct { nodes []Version }
+type Node struct { url string  createdAt string  lastEditedAt string  userContentEdits Versions }
+type PageInfo struct { hasNextPage bool  endCursor string }
+
+// the newest version comes first, so last:1 is the oldest one
+func history_query() (q) {
+    q = "query=query($owner:String!,$name:String!,$number:Int!,$after:String){repository(owner:$owner,name:$name){issue(number:$number){comments(first:100,after:$after){pageInfo{hasNextPage endCursor} nodes{url createdAt lastEditedAt userContentEdits(last:1){nodes{editedAt deletedAt diff}}}}}}}"
+}
+
+func history_fail(why) { die(105, "github_error", "cannot read the edit history of a comment: " + why, []string{}) }
+
+// history_nodes reads every comment of an issue with its oldest version. This is
+// a query: it writes nothing.
+func history_nodes(id) (nodes) {
+    nodes = []Node{}
+    after := ""
+    page := 1
+    while page <= max_pages() {
+        argv := []string{"api", "graphql", "-f", history_query(), "-f", "owner=" + id.owner, "-f", "name=" + id.repo, "-F", "number=" + str(id.number)}
+        if after != "" {
+            argv = append(argv, "-f")
+            argv = append(argv, "after=" + after)
+        }
+        r := gh_try(argv, "")
+        if r.code != 0 { gh_fail(r) }
+        if !json_valid(r.out) { history_fail("the answer is not JSON") }
+        errors, none := json_get(r.out, ".errors")
+        if none == "" && errors != "null" { history_fail("GitHub reported an error") }
+        raw, e := json_get(r.out, ".data.repository.issue.comments.nodes")
+        if e != "" || !has_prefix(raw, "[") { history_fail("no comment list") }
+        got := parse(raw, []Node{})
+        i := 0
+        while i < len(got) {
+            nodes = append(nodes, got[i])
+            i = i + 1
+        }
+        info, ie := json_get(r.out, ".data.repository.issue.comments.pageInfo")
+        if ie != "" { history_fail("no page information") }
+        pi := parse(info, PageInfo{})
+        if !pi.hasNextPage { return }
+        after = pi.endCursor
+        if after == "" { history_fail("no next page cursor") }
+        page = page + 1
+    }
+    history_fail("too many comments")
+}
+
+// first_text finds what a comment said when posted. known is false if GitHub no
+// longer has it: its author can delete old versions.
+func first_text(c, node) (text, known) {
+    text = c.body
+    known = true
+    if node.lastEditedAt == "" { return }
+    text = ""
+    known = false
+    v := node.userContentEdits.nodes
+    if len(v) != 1 { return }
+    if v[0].deletedAt != "" || v[0].diff == "" || v[0].editedAt != node.createdAt { return }
+    text = v[0].diff
+    known = true
+}
+
+// with_originals sets original and known on every comment.
+func with_originals(id, items) (out) {
+    edited := false
+    i := 0
+    while i < len(items) {
+        if items[i].created_at != items[i].updated_at { edited = true }
+        i = i + 1
+    }
+    by_url := make(map[string]int)
+    nodes := []Node{}
+    if edited {
+        nodes = history_nodes(id)
+        n := 0
+        while n < len(nodes) {
+            by_url[nodes[n].url] = n
+            n = n + 1
+        }
+    }
+    out = []Remote{}
+    j := 0
+    while j < len(items) {
+        c := items[j]
+        c.original = c.body
+        c.known = true
+        if c.created_at != c.updated_at {
+            if !has(by_url, c.html_url) { history_fail("a comment is missing from it") }
+            text, known := first_text(c, nodes[by_url[c.html_url]])
+            c.original = text
+            c.known = known
+        }
+        out = append(out, c)
+        j = j + 1
+    }
+}
+
+// read_comments is the only way barnraise reads a request's comments.
+func read_comments(id) (items, complete) {
+    got, all := gh_pages("repos/" + id.owner + "/" + id.repo + "/issues/" + str(id.number) + "/comments?")
+    items = got
+    complete = all
+    if all { items = with_originals(id, got) }
+}

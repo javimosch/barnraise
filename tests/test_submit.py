@@ -105,7 +105,7 @@ class SubmitTest(Submits):
 
     def test_findings_must_point_at_fetched_lines(self):
         self.claim()
-        for over in ({"line": 4}, {"file": "src/nope"}, {"file": "files/0001.data"}, {"file": "src/bin", "line": 1},
+        for over in ({"line": 4}, {"file": "src/nope"}, {"file": "files/0001.txt"}, {"file": "src/bin", "line": 1},
                      {"file": "src/empty", "line": 1}, {"file": "README.md"}):
             code, err = self.submit(self.write([finding(**over)]))
             self.assertEqual(code, 82, (over, err))
@@ -113,7 +113,7 @@ class SubmitTest(Submits):
 
     def test_the_error_says_which_mistake_it_was(self):
         self.claim()
-        err = self.submit(self.write([finding(file="files/0001.data", line=1)]))[1]
+        err = self.submit(self.write([finding(file="files/0001.txt", line=1)]))[1]
         self.assertIn("not one of the fetched files", err["message"])
         self.assertIn("manifest.json", err["suggestions"][0])
         self.assertIn("has 3 lines, not 9", self.submit(self.write([finding(line=9)]))[1]["message"])

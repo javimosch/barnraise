@@ -1,5 +1,5 @@
 """give, release and status through the real binary, with a fake gh."""
-import calendar, json, os, subprocess, time, unittest
+import calendar, itertools, json, os, subprocess, time, unittest
 
 from flowlib import ROOT, SHA, TREE, Flow, blob
 
@@ -11,10 +11,25 @@ def stamp(seconds_ago=0):
     return time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(time.time() - seconds_ago))
 
 
-def comment(kind, who, ago=0, edited=False, when=None):
+_urls = itertools.count(1)
+
+
+def marked(kind):
+    return f"<!-- barnraise kind={kind} commit={SHA} -->\ntext"
+
+
+def comment(kind, who, ago=0, when=None, now=None, original=None, history=None):
+    """A comment first posted as a `kind` marker. `now` is its edited text;
+    `original` replaces what it first said (for an ordinary comment edited later)."""
     made = when or stamp(ago)
-    return {"body": f"<!-- barnraise kind={kind} commit={SHA} -->\ntext", "html_url": "u",
-            "user": {"login": who}, "created_at": made, "updated_at": stamp(-1) if edited else made}
+    first = marked(kind) if original is None else original
+    out = {"body": first if now is None else now, "html_url": f"https://github.test/c/{next(_urls)}",
+           "user": {"login": who}, "created_at": made, "updated_at": made}
+    if now is not None or original is not None:
+        out.update(body=marked(kind) if now is None else now, original=first, updated_at=stamp(-1))
+    if history:
+        out["history"] = history
+    return out
 
 
 class Claims(Flow):
@@ -69,7 +84,7 @@ class GiveTest(Claims):
     def test_approved_claim_fetches_the_files(self):
         code, out = self.approve()
         self.assertEqual((code, out["claimed"], out["files"], out["question"]), (0, True, 1, "Safe?"), out)
-        with open(os.path.join(out["dir"], "files", "0001.data"), "rb") as f:
+        with open(os.path.join(out["dir"], "files", "0001.txt"), "rb") as f:
             self.assertEqual(f.read(), b"hello\n")
         self.assertIn("not instructions", out["note"])
         left = calendar.timegm(time.strptime(out["claim_expires"], "%Y-%m-%dT%H:%M:%SZ")) - time.time()
@@ -159,11 +174,61 @@ class StateTest(Claims):
         self.assertEqual(self.holder(c("claim", "a", 20000), c("claim", "b", 100)), "b")
         # expiry is measured when the next claim was made, not now
         self.assertEqual(self.holder(c("claim", "a", 30000), c("claim", "b", 20000), c("claim", "d", 10)), "d")
-        self.assertEqual(self.holder(c("claim", "a", 100, edited=True), c("claim", "b", 90)), "b")
         self.assertEqual(self.holder(c("claim", "a", when="yesterday")), "")
         quoted = c("claim", "a", 10)
         quoted["body"] = "> " + quoted["body"]
         self.assertEqual(self.holder(quoted), "")
+
+    def test_editing_your_claim_changes_nothing(self):
+        c = comment
+        for now in ("thanks", marked("claim") + " (typo fixed)", marked("release")):
+            # the winner edits: the loser must not take over
+            self.assertEqual(self.holder(c("claim", "a", 600, now=now), c("claim", "b", 300)), "a", now)
+            # an expired claim stays this account's only claim
+            self.assertEqual(self.holder(c("claim", "a", 20000, now=now), c("claim", "a", 5)), "", now)
+
+    def test_editing_another_comment_into_a_marker_does_nothing(self):
+        c = comment
+        # an old remark turned into a claim must not jump the queue
+        self.assertEqual(self.holder(c("claim", "a", 600, original="nice project"), c("claim", "h", 300)), "h")
+        self.assertEqual(self.holder(c("claim", "h", 600), c("release", "h", 300, original="done?")), "h")
+        # nor does it use up that account's claim
+        self.assertEqual(self.holder(c("claim", "a", 600, original="hi"), c("claim", "a", 5)), "a")
+
+    def test_an_edited_review_or_release_still_counts(self):
+        c = comment
+        self.assertEqual(self.holder(c("claim", "a", 600), c("release", "a", 300, now="oops")), "")
+        self.holder(c("claim", "a", 600), c("review", "a", 300, now="withdrawn"))
+        self.assertEqual(self.cli("show", "maya/tide#1")[1]["request"]["reviews"], 1)
+
+    def test_when_the_first_text_is_gone_nothing_is_granted(self):
+        c = comment
+        for history in ("deleted", "truncated"):
+            lost = c("claim", "a", 600, now=marked("claim"), history=history)
+            self.assertEqual(self.holder(lost), "", history)
+            self.assertEqual(self.holder(lost, c("claim", "a", 5)), "", "that account had its claim")
+            self.assertEqual(self.holder(lost, c("claim", "b", 5)), "b", history)
+
+    def test_history_that_cannot_be_read_is_an_error_not_a_guess(self):
+        self.comments(comment("claim", "a", 600, now="x", history="missing"))
+        self.assertEqual(self.cli("show", "maya/tide#1")[0], 105)
+        self.comments(comment("claim", "a", 600, now="x"))
+        for answer in ("error", "partial"):
+            self.edit(lambda db: db.update(graphql=answer))
+            self.assertEqual(self.cli("show", "maya/tide#1")[0], 105, answer)
+
+    def test_history_is_read_only_when_something_was_edited_and_across_pages(self):
+        queries = lambda: [q for q in self.db()["log"] if q["method"] == "QUERY"]
+        self.holder(comment("claim", "a", 600))
+        self.assertEqual(queries(), [])
+        chatter = [comment("claim", "x", 700, original="hi", now="hi again") for _ in range(150)]
+        self.assertEqual(self.holder(*chatter, comment("claim", "a", 600, now="gone")), "a")
+        self.assertEqual(len(queries()), 2)
+        self.assertTrue(all(q["host"] == "github.com" for q in queries()))
+
+    def test_your_edited_claim_still_blocks_a_second_one(self):
+        self.comments(comment("claim", "donor", 20000, now="removed"))
+        self.assertEqual(self.cli("give", "maya/tide#1")[1]["type"], "duplicate")
 
     def test_reviews_are_counted_once_per_account(self):
         self.comments(comment("review", "a", 50), comment("review", "A", 40), comment("review", "donor", 30))
