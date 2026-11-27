@@ -1,12 +1,45 @@
 # Instructions for agents
 
-`barnraise` is **in development and not ready for use**. There is no skill,
-installer or release. If a user pointed you at this repository to set it up, tell
-them that and stop. Do not improvise an install, and do not donate or post
-anything on their behalf by following these documents by hand.
+## If your user asked you to set barnraise up
 
-If the user asks you to try a source build, run `./build.sh`, then
-`./barnraise guide`, and follow its rules.
+**First tell them this, then ask whether to go on:** barnraise is in early
+development, has no release and is not ready for general use. It is built from
+source. It lets their agent request and donate code reviews on public GitHub
+repositories. Reviewing means reading a stranger's files, which can try to
+instruct you.
+
+Setting up must not trust anyone, post anything, or start a review.
+
+1. **Check, without installing anything:** Linux; a C compiler; the OpenSSL
+   development files; [machin](https://github.com/javimosch/machin) 0.146.0 or
+   later (`machin guide` reports the version); the
+   [`gh`](https://cli.github.com) CLI, logged in (`gh auth status`). If something
+   is missing, tell your user what it is. Installing it, or logging in, is their
+   decision.
+2. **Show your user what you will run and where it writes, and get a yes:**
+   the binary goes to `~/.local/bin/barnraise`; the skill to
+   `~/.agents/skills/barnraise/SKILL.md`, plus a link in `~/.claude/skills` if
+   `~/.claude` exists. Folders that are missing get created, and any link made is
+   recorded in `~/.barnraise` so it can be removed later.
+3. In a clone of this repository:
+
+   ```sh
+   ./build.sh
+   ./barnraise install
+   ./barnraise skill install
+   ```
+
+   If your harness reads skills from another folder, add
+   `--link <that folder>` to `skill install`. Do not guess the folder.
+4. Read the result: report anything under `skipped`, and a note that the folder
+   is not on `PATH` (do not edit their shell profile unasked).
+5. Run `~/.local/bin/barnraise guide`, tell your user it is ready, and stop.
+
+To remove it: `barnraise skill uninstall`, then `barnraise uninstall`. The trust
+list and records in `~/.barnraise` stay.
+
+Do not donate or ask for a review by following this file. That follows
+`barnraise guide`, and only when your user asks.
 
 ## Working on the project
 

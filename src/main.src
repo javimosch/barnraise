@@ -10,10 +10,14 @@ func content_version() (v) {
 }
 
 func help_json() (s) {
-    s = "{\"version\":" + json(semver()) + ",\"output\":\"json\",\"status\":\"in development: the loop from ask to submit works from a source build; there is no skill or release yet. Read the guide before using it\"," +
+    s = "{\"version\":" + json(semver()) + ",\"output\":\"json\",\"status\":\"in development: the loop from ask to submit works from a source build; there is no release yet. Read the guide before using it\"," +
         "\"commands\":{" +
         "\"help-json\":{\"args\":[],\"auth\":false}," +
         "\"guide\":{\"args\":[],\"auth\":false,\"flags\":[\"--human\"]}," +
+        "\"install\":{\"args\":[],\"auth\":false,\"flags\":[\"--prefix <folder>\"]}," +
+        "\"uninstall\":{\"args\":[],\"auth\":false,\"flags\":[\"--prefix <folder>\"]}," +
+        "\"skill install\":{\"args\":[],\"auth\":false,\"flags\":[\"--link <skills folder>\"]}," +
+        "\"skill uninstall\":{\"args\":[],\"auth\":false,\"flags\":[\"--link <skills folder>\"]}," +
         "\"version\":{\"args\":[],\"auth\":false}," +
         "\"trust add\":{\"args\":[\"user\"],\"auth\":true}," +
         "\"trust rm\":{\"args\":[\"user\"],\"auth\":false}," +
@@ -30,8 +34,17 @@ func help_json() (s) {
         "\"env\":[\"BARNRAISE_HOME\"],\"see_also\":[\"barnraise guide\"]}"
 }
 
-// value flags belong to ask (--approve also to give and release); each takes the next argument, whatever it looks like.
-func is_value_flag(a) (yes) { yes = a == "--repo" || a == "--commit" || a == "--scope" || a == "--question" || a == "--title" || a == "--approve" || a == "--file" }
+// each of these takes the next argument, whatever it looks like
+func is_value_flag(a) (yes) { yes = a == "--repo" || a == "--commit" || a == "--scope" || a == "--question" || a == "--title" || a == "--approve" || a == "--file" || a == "--prefix" || a == "--link" }
+
+func flags_of(verb) (allowed) {
+    allowed = []string{}
+    if verb == "ask" { allowed = []string{"--repo", "--commit", "--scope", "--question", "--title", "--approve"} }
+    if verb == "give" || verb == "release" { allowed = []string{"--approve"} }
+    if verb == "submit" { allowed = []string{"--approve", "--file"} }
+    if verb == "install" || verb == "uninstall" { allowed = []string{"--prefix"} }
+    if verb == "skill" { allowed = []string{"--link"} }
+}
 
 func main() {
     all := args()
@@ -72,13 +85,28 @@ func main() {
     if human && verb != "guide" { usage_die(verb + " takes no such flag") }
     // --yes never stands in for --approve: only a matching digest posts
     approving := verb == "give" || verb == "release" || verb == "submit"
-    if has(values, "--file") && verb != "submit" { usage_die(verb + " takes no such flag") }
-    others := len(keys(values))
-    if has(values, "--approve") { others = others - 1 }
-    if has(values, "--file") { others = others - 1 }
-    if verb != "ask" && (others > 0 || len(scope) > 0 || (has(values, "--approve") && !approving)) { usage_die(verb + " takes no such flag") }
-    // an empty --approve must not quietly mean "preview"
-    if has(values, "--approve") && values["--approve"] == "" { usage_die("--approve needs the digest from the preview") }
+    given := keys(values)
+    if len(scope) > 0 { given = append(given, "--scope") }
+    allowed := flags_of(verb)
+    k := 0
+    while k < len(given) {
+        if !listed(allowed, given[k]) { usage_die(verb + " takes no " + given[k] + " flag") }
+        // an empty --approve must not quietly mean "preview", nor an empty folder "the default"
+        if has(values, given[k]) {
+            if values[given[k]] == "" && (given[k] == "--approve" || given[k] == "--prefix" || given[k] == "--link") { usage_die(given[k] + " needs a value") }
+        }
+        k = k + 1
+    }
+    if verb == "install" || verb == "uninstall" {
+        if len(pos) != 0 { usage_die(verb + " takes no arguments") }
+        if verb == "install" { cmd_install(values["--prefix"]) } else { cmd_uninstall(values["--prefix"]) }
+        return
+    }
+    if verb == "skill" {
+        if len(pos) != 1 || (pos[0] != "install" && pos[0] != "uninstall") { usage_die("usage: barnraise skill install|uninstall [--link <skills folder>]") }
+        if pos[0] == "install" { cmd_skill_install(values["--link"]) } else { cmd_skill_uninstall(values["--link"]) }
+        return
+    }
     if verb == "guide" {
         if len(pos) != 0 { usage_die("guide takes no arguments") }
         if human { print(guide_markdown(guide_body())) } else { println(json(guide_body())) }

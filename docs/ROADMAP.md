@@ -17,8 +17,8 @@ Detailed in [SCOPE-0.1](SCOPE-0.1.md). Tracked with `br`.
 - [x] Trusted owners only; the request's author must own the repository
 - [x] Preview before every post; post only the previewed text
 - [x] Donor limits: one active claim, a daily cap, no duplicates
-- [ ] `install` / `uninstall`, the skill, and links for harnesses that need them
-- [ ] `AGENTS.md` as the install path
+- [x] `install` / `uninstall`, the skill, and links for harnesses that need them
+- [x] `AGENTS.md` as the install path (from source; no release yet)
 
 **Exit:** the [first proof](NORTH-STAR.md#first-proof), with its pass mark written
 down beforehand.

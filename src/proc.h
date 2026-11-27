@@ -9,6 +9,7 @@
 #include <signal.h>
 #include <stdio.h>
 #include <sys/file.h>
+#include <sys/stat.h>
 #include <stdlib.h>
 #include <string.h>
 #include <sys/wait.h>
@@ -166,4 +167,15 @@ static long long pr_lock(const char* path) {
     if (fd < 0) return -1;
     if (flock(fd, LOCK_EX | LOCK_NB)) { close(fd); return -2; }
     return 0;
+}
+
+/* install needs these; machin has no builtin for them */
+static long long pr_chmod(const char* path, long long mode) { return chmod(path, (mode_t)mode) ? -1 : 0; }
+static long long pr_symlink(const char* target, const char* path) { return symlink(target, path) ? -1 : 0; }
+static char pr_link[4096];
+/* where a symlink points ("" if path is not one) */
+static char* pr_readlink(const char* path) {
+    ssize_t n = readlink(path, pr_link, sizeof pr_link - 1);
+    pr_link[n < 0 ? 0 : n] = 0;
+    return pr_link;
 }

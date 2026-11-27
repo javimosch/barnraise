@@ -38,7 +38,7 @@ class GuideTest(unittest.TestCase):
                 self.assertIn(flag.split()[0], lines[0], (name, flag))
         for usage in self.usages():
             words = usage.split()[1:]
-            name = " ".join(words[:2]) if words[0] == "trust" else words[0]
+            name = " ".join(words[:2]) if words[0] in ("trust", "skill") else words[0]
             self.assertIn(name, self.catalog["commands"], usage)
             allowed = {f.split()[0] for f in self.catalog["commands"][name].get("flags", [])}
             self.assertLessEqual(set(re.findall(r"--[a-z]+", usage)), allowed, usage)

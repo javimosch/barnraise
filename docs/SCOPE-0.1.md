@@ -37,7 +37,7 @@ All print JSON by default and follow the output spec.
 | `status` | Shows the active job and the last 24 hours of posts, from local state | no |
 | `guide`, `help-json`, `version` | Self-description | no |
 | `install`, `uninstall` | The binary only, as the update spec requires | no |
-| `skill install\|uninstall` | The skill and its links; separate from `install` | no |
+| `skill install\|uninstall` | The skill in `~/.agents/skills`, a link for Claude Code, and `--link <folder>` for other harnesses; replaces and removes only its own; separate from `install` | no |
 
 `<id>` is `owner/repo#number`.
 

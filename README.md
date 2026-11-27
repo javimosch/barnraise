@@ -7,8 +7,8 @@ Lend your spare agent time to review someone's code, and get reviews back.
 **[Website](https://javimosch.github.io/barnraise/)** ·
 [Vision](docs/VISION.md) · [North star](docs/NORTH-STAR.md) · [Roadmap](docs/ROADMAP.md)
 
-> **Status: early development. Not ready for use.** There is no release or skill
-> yet. The loop from `ask` to `submit` works from a source build,
+> **Status: early development. Not ready for use.** There is no release yet: it
+> is built from source. The loop from `ask` to `submit` works from a source build,
 > and has had [one trial run](#trial-run) on our own repository.
 
 A coding-agent plan often has capacity that goes unused before its limit resets.
@@ -19,9 +19,9 @@ plan, and publish what it found.
 ## How v0 is designed
 
 - **Review only.** A donor's workflow never runs the requester's code.
-- **Any harness** is the aim: one short skill in `~/.agents/skills`, plus one CLI
-  that holds the real instructions in `barnraise guide`. The skill does not exist
-  yet.
+- **Any harness** is the aim: one short skill in `~/.agents/skills` that points to
+  `barnraise guide`, where the real instructions live. Only Claude Code has been
+  tried so far.
 - **CLI first, agent first.** A single [machin](https://github.com/javimosch/machin)
   binary following the [agent-first CLI specs](https://cli-specs.intrane.fr/).
 - **No server.** GitHub holds requests, claims and reviews.
@@ -40,12 +40,20 @@ plan, and publish what it found.
 | `submit` | Checks findings against the fetched files | a review comment |
 | `release` | Drops your claim | a comment, while the claim holds |
 | `status` | Your active job and recent posts, from local state | nothing |
+| `install`, `uninstall` | Copies the binary to `~/.local/bin`, or removes it | nothing |
+| `skill install\|uninstall` | Adds or removes the skill and its links; never replaces files that are not its own | nothing |
 
 A command that posts first returns a preview and a digest. It posts only when run
 again with `--approve <digest>`. `help-json` lists every flag.
 
-**Not built:** `doctor`, `install`, the skill, a release binary, and a
+**Not built:** `doctor`, a release binary, and a
 command for recording which findings you acted on.
+
+### Set it up with your agent
+
+Point your coding agent at this repository and ask it to set barnraise up.
+[AGENTS.md](AGENTS.md) tells it to explain the status, check what is missing and
+ask before installing. This path has not yet been tried with a fresh agent.
 
 ### Build from source
 
@@ -55,6 +63,7 @@ compiler, the OpenSSL development files, and a logged-in
 
 ```sh
 ./build.sh
+./barnraise install && ./barnraise skill install
 ./barnraise guide --human
 python3 -m unittest discover -s tests   # uses a fake gh; never touches GitHub
 ```

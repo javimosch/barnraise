@@ -1,0 +1,191 @@
+// install: put the binary somewhere stable (cli-update-spec §6), and, as a
+// separate step, the skill that points an agent at `barnraise guide`.
+//
+// barnraise removes or replaces only what it can tell is its own. Neither step
+// trusts anyone, posts anything or edits a shell profile.
+
+type Installed struct { ok bool  version string  installed string  note string }
+type Uninstalled struct { ok bool  version string  removed bool  path string }
+type LinkSkip struct { path string  why string }
+type SkillOut struct { ok bool  version string  skill string  linked []string  skipped []LinkSkip  next string }
+type SkillGone struct { ok bool  version string  removed bool  unlinked []string  left_behind string }
+
+func denied(msg) { die(90, "permission_denied", msg, []string{"choose a folder you can write to; barnraise never uses sudo"}) }
+
+func absolute(p) (out) {
+    out = p
+    if !has_prefix(p, "/") { out = env("PWD") + "/" + p }
+    while len(out) > 1 && has_suffix(out, "/") { out = substr(out, 0, len(out) - 1) }
+}
+
+func user_home() (h) {
+    h = env("HOME")
+    if h == "" { state_fail("HOME is not set") }
+}
+
+func dir_there(p) (yes) {
+    kind, size, mtime := stat(p)
+    yes = kind == 2
+}
+
+func present(p) (yes) {
+    kind, size, mtime := stat(p)
+    yes = kind != 0 || is_symlink(p)
+}
+
+func make_dirs(path) {
+    parts := split(path, "/")
+    cur := ""
+    i := 1
+    while i < len(parts) {
+        cur = cur + "/" + parts[i]
+        if parts[i] != "" && !dir_there(cur) {
+            mkdir(cur)
+            if !dir_there(cur) { denied("cannot create the folder " + cur) }
+        }
+        i = i + 1
+    }
+}
+
+func bin_target(prefix) (t) {
+    dir := prefix
+    if dir == "" { dir = user_home() + "/.local/bin" }
+    t = absolute(dir) + "/barnraise"
+}
+
+func on_path(dir) (yes) { yes = contains(":" + env("PATH") + ":", ":" + dir + ":") }
+
+// cmd_install copies the running binary. The copy is written beside the target
+// and renamed over it, so it also works when the target is the running file.
+func cmd_install(prefix) {
+    target := bin_target(prefix)
+    dir := substr(target, 0, len(target) - len("/barnraise"))
+    data := read_file_bytes("/proc/self/exe")
+    if len(data) == 0 { die(110, "internal", "cannot read the running binary", []string{}) }
+    make_dirs(dir)
+    if dir_there(target) && !is_symlink(target) { state_fail(target + " is a folder") }
+    tmp := target + ".tmp." + to_hex(rand_bytes(6))
+    if write_file_bytes(tmp, data) < 0 { denied("cannot write in " + dir) }
+    if pr_chmod(tmp, 493) != 0 || pr_rename(tmp, target) != 0 {
+        remove(tmp)
+        denied("cannot install to " + target)
+    }
+    note := ""
+    if !on_path(dir) { note = dir + " is not on your PATH" }
+    println(json(Installed{ok: true, version: "1.0", installed: target, note: note}))
+}
+
+func cmd_uninstall(prefix) {
+    target := bin_target(prefix)
+    if !present(target) {
+        println(json(Uninstalled{ok: true, version: "1.0", removed: false, path: target}))
+        return
+    }
+    if dir_there(target) && !is_symlink(target) { state_fail(target + " is a folder, not an installed binary") }
+    if remove(target) != 0 || present(target) { denied("cannot remove " + target) }
+    println(json(Uninstalled{ok: true, version: "1.0", removed: true, path: target}))
+}
+
+// ---- the skill ----
+
+func skill_marker() (s) { s = "<!-- managed by barnraise: `barnraise skill install` overwrites this file -->" }
+
+// skill_text is short on purpose: the rules live in the guide, which always
+// matches the installed binary.
+func skill_text() (s) {
+    s = "---\nname: barnraise\ndescription: Ask for or donate a code review with the barnraise CLI by lending spare coding-agent time. Use only when the user asks to donate or request a barnraise review, to list barnraise requests, or to set barnraise up.\n---\n" +
+        skill_marker() + "\n\n# barnraise\n\n1. Run `barnraise guide` and follow it. It has the rules, the loop and the review\n   format, and it matches the installed version.\n2. Until you have read it, post nothing and change nothing. Only your user can\n   approve a post.\n\nIf `barnraise` is not found, try `~/.local/bin/barnraise`. If that is missing\ntoo, tell your user. Do not install anything unasked.\n"
+}
+
+func skill_dir() (d) { d = user_home() + "/.agents/skills/barnraise" }
+
+func links_path() (p) { p = home_dir() + "/skill-links" }
+
+func recorded_links() (out) {
+    out = []string{}
+    lines := split(state_read(links_path()), "\n")
+    i := 0
+    while i < len(lines) {
+        if lines[i] != "" { out = append(out, lines[i]) }
+        i = i + 1
+    }
+}
+
+// ours: the skill file is absent, or is one barnraise wrote.
+func ours(file) (yes) {
+    yes = !present(file)
+    if yes { return }
+    if is_symlink(file) { return }
+    yes = contains(read_file(file), skill_marker())
+}
+
+func check_skill_is_ours() {
+    dir := skill_dir()
+    if is_symlink(dir) || !ours(dir + "/SKILL.md") {
+        die(95, "skill_exists", dir + " holds a skill barnraise did not write, so it was left alone", []string{"move it away if you want barnraise's skill there"})
+    }
+}
+
+func cmd_skill_install(link) {
+    check_skill_is_ours()
+    dir := skill_dir()
+    make_dirs(dir)
+    file := dir + "/SKILL.md"
+    tmp := file + ".tmp." + to_hex(rand_bytes(6))
+    if write_file(tmp, skill_text()) < 0 || pr_rename(tmp, file) != 0 {
+        remove(tmp)
+        denied("cannot write " + file)
+    }
+    // Claude Code reads its own folder. Others get a link only when named.
+    folders := []string{}
+    if dir_there(user_home() + "/.claude") { folders = append(folders, user_home() + "/.claude/skills") }
+    if link != "" { folders = append(folders, absolute(link)) }
+    linked := []string{}
+    skipped := []LinkSkip{}
+    made := recorded_links()
+    i := 0
+    while i < len(folders) {
+        make_dirs(folders[i])
+        path := folders[i] + "/barnraise"
+        if path != dir {
+            if is_symlink(path) && pr_readlink(path) == dir { linked = append(linked, path) }
+            else if present(path) { skipped = append(skipped, LinkSkip{path: path, why: "something else is already there"}) }
+            else if pr_symlink(dir, path) != 0 { skipped = append(skipped, LinkSkip{path: path, why: "cannot create the link"}) }
+            else {
+                linked = append(linked, path)
+                if !listed(made, path) { made = append(made, path) }
+            }
+        }
+        i = i + 1
+    }
+    if len(made) > 0 { state_write(links_path(), join(made, "\n") + "\n") }
+    println(json(SkillOut{ok: true, version: "1.0", skill: file, linked: linked, skipped: skipped, next: "Start a new agent session so it sees the skill. If your harness reads skills elsewhere: barnraise skill install --link <its skills folder>"}))
+}
+
+func cmd_skill_uninstall(link) {
+    check_skill_is_ours()
+    dir := skill_dir()
+    paths := recorded_links()
+    paths = append(paths, user_home() + "/.claude/skills/barnraise")
+    if link != "" { paths = append(paths, absolute(link) + "/barnraise") }
+    unlinked := []string{}
+    i := 0
+    while i < len(paths) {
+        // only a link that points at our skill is ours to remove
+        if is_symlink(paths[i]) && pr_readlink(paths[i]) == dir {
+            if remove(paths[i]) != 0 { denied("cannot remove " + paths[i]) }
+            unlinked = append(unlinked, paths[i])
+        }
+        i = i + 1
+    }
+    removed := false
+    if present(dir + "/SKILL.md") {
+        if remove(dir + "/SKILL.md") != 0 { denied("cannot remove " + dir + "/SKILL.md") }
+        removed = true
+    }
+    if dir_there(dir) { remove(dir) }
+    left := ""
+    if dir_there(dir) { left = dir }
+    remove(links_path())
+    println(json(SkillGone{ok: true, version: "1.0", removed: removed, unlinked: unlinked, left_behind: left}))
+}

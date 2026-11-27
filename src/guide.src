@@ -4,7 +4,7 @@
 
 type Model struct { what string  backend string  your_part string  tool_part string  limits string }
 type Concepts struct { request string  id string  trust string  claim string  job string  fetched_files string  preview string  review string }
-type Commands struct { start []string  requester []string  donor []string  about []string }
+type Commands struct { start []string  requester []string  donor []string  setup []string  about []string }
 type Example struct { goal string  do []string }
 type Guide struct { ok bool  barnraise string  version string  one_liner string  rules []string  model Model  loop []string  concepts Concepts  commands Commands  review_format string  examples []Example  gotchas []string  see_also []string }
 
@@ -48,6 +48,7 @@ func guide_body() (g) {
             start: []string{"barnraise guide [--human]", "barnraise status", "barnraise trust ls", "barnraise trust add <user>", "barnraise trust rm <user>"},
             requester: []string{"barnraise ask --repo owner/repo --commit <40 hex> --scope <path> [--scope <path>] --question <text> [--title <text>] [--approve <digest>]"},
             donor: []string{"barnraise list", "barnraise show <id>", "barnraise give <id> [--approve <digest>]", "barnraise submit <id> --file <review.json> [--approve <digest>]", "barnraise release <id> [--approve <digest>]"},
+            setup: []string{"barnraise install [--prefix <folder>] (only when the user asks)", "barnraise uninstall [--prefix <folder>]", "barnraise skill install [--link <skills folder>]", "barnraise skill uninstall [--link <skills folder>]"},
             about: []string{"barnraise help-json", "barnraise version"}},
         review_format: review_format("<the job's 40-character commit>"),
         examples: []Example{
@@ -82,7 +83,7 @@ func guide_markdown(g) (s) {
         "\n## Model\n\n" + pair("what", g.model.what) + pair("backend", g.model.backend) + pair("your part", g.model.your_part) + pair("the tool's part", g.model.tool_part) + pair("limits", g.model.limits) +
         "\n## Loop\n\n" + bullets(g.loop) +
         "\n## Concepts\n\n" + pair("request", g.concepts.request) + pair("id", g.concepts.id) + pair("trust", g.concepts.trust) + pair("claim", g.concepts.claim) + pair("job", g.concepts.job) + pair("fetched files", g.concepts.fetched_files) + pair("preview", g.concepts.preview) + pair("review", g.concepts.review) +
-        "\n## Commands\n\n### Start\n\n" + bullets(g.commands.start) + "\n### Requester\n\n" + bullets(g.commands.requester) + "\n### Donor\n\n" + bullets(g.commands.donor) + "\n### About\n\n" + bullets(g.commands.about) +
+        "\n## Commands\n\n### Start\n\n" + bullets(g.commands.start) + "\n### Requester\n\n" + bullets(g.commands.requester) + "\n### Donor\n\n" + bullets(g.commands.donor) + "\n### Setup\n\n" + bullets(g.commands.setup) + "\n### About\n\n" + bullets(g.commands.about) +
         "\n## Review format\n\n```json\n" + g.review_format + "\n```\n\n## Examples\n\n"
     i := 0
     while i < len(g.examples) {
