@@ -31,10 +31,10 @@ All print JSON by default and follow the output spec.
 | `trust add\|rm\|ls` | Edits the trusted-owner list | no |
 | `ask` | Builds a request from `--repo`, `--commit`, `--scope`, `--question` and an optional `--title`; checks the commit and scope on GitHub | an issue, after approval |
 | `list`, `show` | Reads open requests from trusted owners | no |
-| `give <id>` | Claims a request and fetches its files | a claim comment, after approval |
+| `give <id>` | Claims a request and fetches its files; run again, it resumes | a claim comment, after approval |
 | `submit <id>` | Validates and previews the review, then posts it | a review comment, after approval |
-| `release <id>` | Drops the claim and deletes the job | a release comment, after approval |
-| `status` | Shows the active job and today's posts | no |
+| `release <id>` | Drops the claim and deletes the job | a release comment, after approval, only while the claim holds |
+| `status` | Shows the active job and the last 24 hours of posts, from local state | no |
 | `guide`, `help-json`, `version` | Self-description | no |
 | `install`, `uninstall` | The binary only, as the update spec requires | no |
 | `skill install\|uninstall` | The skill and its links; separate from `install` | no |
@@ -95,9 +95,23 @@ show the preview and wait. All public wording must keep that distinction.
 
 A claim is a comment that lasts 4 hours, counted from the time GitHub records for
 it. The text holds no timestamp, so the preview does not change between the two
-calls. The earliest unexpired,
-unreleased claim wins. After posting a claim, `give` reads the comments again and
-backs off if it lost. `submit` re-checks the claim.
+calls. Who holds a request is worked out from its comments alone, oldest first:
+
+- A claim counts only if nobody held the request when it was made. A claim that
+  lost a race stays void after the winner lets go, with no further post.
+- Only an account's first claim counts, so claiming again cannot extend a hold.
+- An edited comment is never a claim: editing an old one would backdate it.
+- The holder's release or review ends the claim.
+
+`give` fetches nothing until the comments show that its claim holds. Run again on
+your own active job, it posts nothing and fetches what is missing. `release`
+posts only while your claim holds. If it expired, or the request is closed, gone
+or no longer trusted, the job is dropped without posting. A GitHub failure that
+may be temporary stops instead.
+
+Expiry is compared with the donor's clock. A claim does not reserve anything: it
+asks others using barnraise not to duplicate work. Several accounts could still
+take turns holding a request.
 
 ## Fetching files
 

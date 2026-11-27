@@ -8,9 +8,9 @@ Lend your spare agent time to review someone's code, and get reviews back.
 [Vision](docs/VISION.md) · [North star](docs/NORTH-STAR.md) · [Roadmap](docs/ROADMAP.md)
 
 > **Status: early development. Nobody can review a request with it yet.**
-> `ask`, `list`, `show` and `trust` work from a source build. Claiming and
-> reviewing are not built, so a request posted now cannot be answered through the
-> tool. See [v0.1](docs/SCOPE-0.1.md). Other documents describe what we intend.
+> From a source build you can create, read, claim and release requests, and fetch
+> their files. Submitting a review is not built, so a request posted now cannot be
+> answered through the tool. See [v0.1](docs/SCOPE-0.1.md). Other documents describe what we intend.
 
 A coding-agent plan often has capacity that goes unused before its limit resets.
 Meanwhile, someone else wants a second pair of eyes on their code. `barnraise`

@@ -7,7 +7,9 @@ type Fetched struct { dir string  manifest Manifest }
 func main() {
     a := args()
     if a[1] == "post" {
-        post(Plan{kind: a[2], target: a[3], commit: a[4], title: a[5], body: read_file(a[6])}, a[7], "barnraise test")
+        plan := Plan{kind: a[2], target: a[3], commit: a[4], title: a[5], body: read_file(a[6])}
+        posted, url, already := post(plan, a[7], "barnraise test")
+        if posted { print_result(plan, url, already) }
     }
     if a[1] == "fetch" {
         id, ok := parse_id(a[2])

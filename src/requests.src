@@ -2,7 +2,7 @@
 // else. Only validated fields are printed: no titles and no free issue text.
 
 type ReqBlock struct { v int  commit string  scope []string  question string }
-type Listed struct { id string  url string  commit string  scope []string  question string }
+type Listed struct { id string  url string  commit string  scope []string  question string  claimed_by string  reviews int  reviewed_by_you bool }
 type Ignored struct { id string  why string }
 type ListOut struct { ok bool  version string  note string  requests []Listed  ignored []Ignored  incomplete []string }
 type ShowOut struct { ok bool  version string  note string  request Listed }
@@ -31,7 +31,9 @@ func cmd_ask(repo, commit, scope, question, title, approve) {
     if len(wanted) == 0 { die(93, "nothing_to_review", "the scope holds no regular files", []string{}) }
     heading := title
     if heading == "" { heading = "Review request at " + substr(commit, 0, 12) }
-    post(Plan{kind: "request", target: owner + "/" + name, commit: commit, title: heading, body: body}, approve, "barnraise ask <the same arguments>")
+    plan := Plan{kind: "request", target: owner + "/" + name, commit: commit, title: heading, body: body}
+    posted, url, already := post(plan, approve, "barnraise ask <the same arguments>")
+    if posted { print_result(plan, url, already) }
 }
 
 // read_request turns an issue into a request, or says why it is not one.
@@ -46,14 +48,37 @@ func read_request(owner, repo_name, number, issue, repo_doc) (item, why) {
     item = Listed{id: id, url: url, commit: req.commit, scope: req.scope, question: req.question}
 }
 
-func cmd_show(target) {
-    id, ok := parse_id(target)
+// with_state adds who holds the request and who has reviewed it. complete is
+// false when there are too many comments to say.
+func with_state(item, owner, repo_name, number, me) (out, complete) {
+    out = item
+    items, all := gh_pages("repos/" + owner + "/" + repo_name + "/issues/" + str(number) + "/comments?")
+    complete = all
+    if !all { return }
+    s := claim_state(items, now())
+    out.claimed_by = s.holder
+    out.reviews = len(s.reviewers)
+    out.reviewed_by_you = listed(s.reviewers, me)
+}
+
+// load_request reads one trusted, eligible, valid request, or stops.
+func load_request(target) (id, item) {
+    item = Listed{}
+    parsed, ok := parse_id(target)
+    id = parsed
     if !ok { die(82, "validation", "the id must look like owner/repo#number", []string{"barnraise list"}) }
     if !is_trusted(id.owner) { die(91, "untrusted_owner", id.owner + " is not on your trusted list", []string{"ask the user whether to run: barnraise trust add " + id.owner}) }
     base := "repos/" + id.owner + "/" + id.repo
     issue := gh_api(base + "/issues/" + str(id.number))
-    item, why := read_request(id.owner, id.repo, id.number, issue, gh_api(base))
+    got, why := read_request(id.owner, id.repo, id.number, issue, gh_api(base))
     if why != "" { die(93, "not_eligible", why, []string{}) }
+    item = got
+}
+
+func cmd_show(target) {
+    id, found := load_request(target)
+    item, complete := with_state(found, id.owner, id.repo, id.number, gh_login())
+    if !complete { die(93, "not_eligible", "too many comments to tell who holds this request", []string{}) }
     println(json(ShowOut{ok: true, version: "1.0", note: untrusted_note(), request: item}))
 }
 
@@ -78,6 +103,8 @@ func cmd_list() {
     ignored := []Ignored{}
     incomplete := []string{}
     repos := make(map[string]string)
+    me := ""
+    if len(users) > 0 { me = gh_login() }
     u := 0
     while u < len(users) {
         who := users[u]
@@ -101,7 +128,12 @@ func cmd_list() {
                     }
                     item, why := read_request(owner, name, num, issue, repos[key])
                     if why != "" { ignored = append(ignored, Ignored{id: key + "#" + str(num), why: why}) }
-                    else { requests = append(requests, item) }
+                    else {
+                        full, complete := with_state(item, owner, name, num, me)
+                        // one noisy issue must not hide all the others
+                        if complete { requests = append(requests, full) }
+                        else { ignored = append(ignored, Ignored{id: item.id, why: "too many comments to tell who holds it"}) }
+                    }
                 }
                 i = i + 1
             }

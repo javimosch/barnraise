@@ -38,9 +38,14 @@ if method == "POST":
     data = json.loads(body)
     items = db["comments"].setdefault(route, [])
     url_ = f"https://github.test/{route}/{len(items) + 1}"
-    item = {"body": data["body"], "html_url": url_, "user": {"login": db["me"]}}
+    stamp = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
+    item = {"body": data["body"], "html_url": url_, "user": {"login": db["me"]},
+            "created_at": stamp, "updated_at": stamp}
     if "title" in data:
         item["labels"] = [{"name": n} for n in data["labels"]] if mode != "nolabel" else []
+    # another donor's claim lands just before ours
+    if rival := db.pop("rival", None):
+        items.append(rival)
     items.append(item)
     if mode == "timeout_after":              # created, but the answer was lost
         done(code=1, err="error connecting to api.github.com")

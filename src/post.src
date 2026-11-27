@@ -8,13 +8,11 @@
 // can be read from GitHub; someone not using barnraise is not bound by them.
 
 type Plan struct { kind string  target string  commit string  title string  body string }
-type Login struct { login string }
-type Remote struct { body string  html_url string  user Login }
 type Result struct { ok bool  version string  posted bool  already bool  kind string  target string  url string }
 type Preview struct { ok bool  version string  posted bool  digest string  preview Plan  next string }
 type IssuePost struct { title string  body string  labels []string }
 type CommentPost struct { body string }
-type Check struct { me string  found Remote  exists bool }
+type Check struct { me string  found Remote  exists bool  claim ClaimState }
 
 func daily_cap() (n) { n = 3 }
 func max_pages() (n) { n = 10 }
@@ -62,10 +60,11 @@ func gh_login() (me) {
     if !valid_user(me) { die(105, "github_error", "cannot tell who gh is logged in as", []string{}) }
 }
 
-// gh_pages reads every item of a list, or fails: a partial read could miss the
-// post that makes this one a duplicate.
-func gh_pages(path) (items) {
+// gh_pages reads a whole list. complete is false if it is too long: a caller
+// that posts must then stop, because the missing part could hold a duplicate.
+func gh_pages(path) (items, complete) {
     items = []Remote{}
+    complete = false
     page := 1
     while page <= max_pages() {
         body := gh_api(path + "per_page=100&page=" + str(page))
@@ -76,10 +75,12 @@ func gh_pages(path) (items) {
             items = append(items, got[i])
             i = i + 1
         }
-        if len(got) < 100 { return }
+        if len(got) < 100 {
+            complete = true
+            return
+        }
         page = page + 1
     }
-    die(93, "not_eligible", "too many items to check for duplicates", []string{})
 }
 
 // check_target confirms the target may still be posted to, and looks for an
@@ -91,12 +92,13 @@ func check_target(p) (c) {
     // a donor claims and releases a request once; reviews and requests are once per commit
     if p.kind == "review" || p.kind == "request" { prefix = marker(p.kind, p.commit) }
     items := []Remote{}
+    complete := false
     if p.kind == "request" {
         owner, repo, ok := parse_repo(p.target)
         if to_lower(owner) != c.me { die(93, "not_eligible", "you can only request review of your own repository", []string{}) }
         info := gh_api("repos/" + owner + "/" + repo)
         if json_field(info, ".private") != "false" || json_field(info, ".owner.type") != "User" { die(93, "not_eligible", "the repository must be public and owned by a personal account", []string{}) }
-        items = gh_pages("repos/" + owner + "/" + repo + "/issues?state=open&labels=barnraise&")
+        items, complete = gh_pages("repos/" + owner + "/" + repo + "/issues?state=open&labels=barnraise&")
     } else {
         id, ok := parse_id(p.target)
         if !is_trusted(id.owner) { die(91, "untrusted_owner", id.owner + " is not on your trusted list", []string{"barnraise trust add " + id.owner}) }
@@ -104,8 +106,10 @@ func check_target(p) (c) {
         issue := gh_api(base + "/issues/" + str(id.number))
         why := eligibility(id.owner, issue, gh_api(base))
         if why != "" { die(93, "not_eligible", why, []string{}) }
-        items = gh_pages(base + "/issues/" + str(id.number) + "/comments?")
+        items, complete = gh_pages(base + "/issues/" + str(id.number) + "/comments?")
     }
+    if !complete { die(93, "not_eligible", "too many items to check for duplicates", []string{}) }
+    if p.kind != "request" { c.claim = claim_state(items, now()) }
     i := 0
     while i < len(items) {
         if to_lower(items[i].user.login) == c.me && has_prefix(items[i].body, prefix) {
@@ -184,9 +188,13 @@ func send(p) (r) {
     }
 }
 
-// post previews when approve is "", otherwise posts. `command` is what the
+// post previews when approve is "" (it prints the preview and returns posted
+// false), otherwise posts. The caller reports a post. `command` is what the
 // caller ran, for the "run this next" hint.
-func post(plan, approve, command) {
+func post(plan, approve, command) (posted, url, already) {
+    posted = false
+    url = ""
+    already = false
     p := check_plan(plan)
     digest := plan_digest(p)
     if approve != "" {
@@ -201,14 +209,18 @@ func post(plan, approve, command) {
         while i < len(entries) {
             if approve != "" && same_slot(entries[i], p) && entries[i].state == "unknown" && entries[i].digest == digest && trim(c.found.body) == trim(p.body) {
                 record(p, entries, digest, c.found.html_url)
-                print_result(p, c.found.html_url, true)
+                posted = true
+                url = c.found.html_url
+                already = true
                 return
             }
             i = i + 1
         }
         die(95, "duplicate", "GitHub already has your " + p.kind + ": " + c.found.html_url, []string{})
     }
+    if p.kind == "claim" && c.claim.holder != "" && c.claim.holder != c.me { die(95, "claimed", c.claim.holder + " holds this request until " + utc_text(c.claim.since + claim_seconds()), []string{"barnraise list"}) }
     check_limits(p, entries)
+    if p.kind == "review" && c.claim.holder != c.me { die(95, "claim_lost", "your claim has expired or does not hold this request", []string{"barnraise release " + p.target}) }
     if approve == "" {
         println(json(Preview{ok: true, version: "1.0", posted: false, digest: digest, preview: p, next: "Nothing was posted. Show this preview to the user and wait. Then run: " + command + " --approve " + digest}))
         return
@@ -224,12 +236,11 @@ func post(plan, approve, command) {
         }
         die(105, "outcome_unknown", "gh failed and the post may or may not exist", []string{command + " --approve " + digest})
     }
-    url := ""
     if json_valid(r.out) { url = json_field(r.out, ".html_url") }
     if url == "" { die(105, "outcome_unknown", "GitHub's answer could not be read", []string{command + " --approve " + digest}) }
     record(p, pending, digest, url)
     if p.kind == "request" && !has_label(r.out, "barnraise") {
         die(93, "label_missing", "the issue was created without the barnraise label: " + url, []string{"add the barnraise label to that issue"})
     }
-    print_result(p, url, false)
+    posted = true
 }

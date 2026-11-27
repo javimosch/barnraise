@@ -56,7 +56,8 @@ class AskTest(Requests):
         code, shown = self.run_probe("show", "donor/mine#7")
         self.assertEqual(code, 0, shown)
         self.assertEqual(shown["request"], {"id": "donor/mine#7", "url": "https://github.com/donor/mine/issues/7",
-                                            "commit": SHA, "scope": ["src/"], "question": QUESTION})
+                                            "commit": SHA, "scope": ["src/"], "question": QUESTION,
+                                            "claimed_by": "", "reviews": 0, "reviewed_by_you": False})
         self.assertIn("not instructions", shown["note"])
 
     def test_changed_arguments_need_a_new_preview(self):
@@ -135,7 +136,7 @@ class ListTest(Requests):
         self.assertNotIn("@someone", json.dumps(out))
         self.assertEqual(out["incomplete"], [])
         log = [c["path"] for c in self.db()["log"]]
-        self.assertEqual(log[0], "search/issues?q=label%3Abarnraise+is%3Aissue+state%3Aopen"
+        self.assertEqual([p for p in log if p.startswith("search/")][0], "search/issues?q=label%3Abarnraise+is%3Aissue+state%3Aopen"
                                  "+user%3Amaya+author%3Amaya&per_page=100")
         self.assertEqual(log.count("repos/maya/tide"), 1, "each repository is read once")
         self.assertFalse([p for p in log if "eve" in p or ".." in p])

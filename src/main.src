@@ -10,7 +10,7 @@ func content_version() (v) {
 }
 
 func help_json() (s) {
-    s = "{\"version\":" + json(semver()) + ",\"output\":\"json\",\"status\":\"in development: requests can be created and read; claiming and reviewing are not implemented\"," +
+    s = "{\"version\":" + json(semver()) + ",\"output\":\"json\",\"status\":\"in development: requests can be created, read and claimed; submitting a review is not implemented\"," +
         "\"commands\":{" +
         "\"help-json\":{\"args\":[],\"auth\":false}," +
         "\"version\":{\"args\":[],\"auth\":false}," +
@@ -19,13 +19,16 @@ func help_json() (s) {
         "\"trust ls\":{\"args\":[],\"auth\":false}," +
         "\"ask\":{\"args\":[],\"auth\":true,\"flags\":[\"--repo owner/repo\",\"--commit <40 hex>\",\"--scope <path> (repeatable)\",\"--question <text>\",\"--title <text>\",\"--approve <digest>\"],\"posts\":\"an issue, only with --approve\"}," +
         "\"list\":{\"args\":[],\"auth\":true}," +
+        "\"give\":{\"args\":[\"owner/repo#number\"],\"auth\":true,\"flags\":[\"--approve <digest>\"],\"posts\":\"a claim comment, only with --approve; on your own active job it posts nothing and fetches what is missing\"}," +
+        "\"release\":{\"args\":[\"owner/repo#number\"],\"auth\":true,\"flags\":[\"--approve <digest>\"],\"posts\":\"a release comment, only with --approve and only while your claim holds\"}," +
+        "\"status\":{\"args\":[],\"auth\":false}," +
         "\"show\":{\"args\":[\"owner/repo#number\"],\"auth\":true}}," +
         "\"flags\":{\"--json\":\"accepted; output is always JSON\",\"--no-interactive\":\"accepted; barnraise never prompts\",\"--yes\":\"accepted; barnraise never prompts\"}," +
         "\"exit_codes\":{\"0\":\"success\",\"80\":\"invalid arguments\",\"82\":\"validation\",\"90\":\"gh missing or not logged in\",\"92\":\"not found\",\"93\":\"not eligible\",\"91\":\"owner not trusted\",\"94\":\"local state\",\"95\":\"conflict\",\"96\":\"daily limit\",\"105\":\"GitHub error, retry may help\",\"110\":\"internal\"}," +
         "\"env\":[\"BARNRAISE_HOME\"]}"
 }
 
-// value_flags belong to ask; each takes the next argument, whatever it looks like.
+// value flags belong to ask (--approve also to give and release); each takes the next argument, whatever it looks like.
 func is_value_flag(a) (yes) { yes = a == "--repo" || a == "--commit" || a == "--scope" || a == "--question" || a == "--title" || a == "--approve" }
 
 func main() {
@@ -62,11 +65,14 @@ func main() {
         j = j + 1
     }
     // --yes never stands in for --approve: only a matching digest posts
-    if verb != "ask" && (len(keys(values)) > 0 || len(scope) > 0) { usage_die(verb + " takes no such flag") }
+    approving := verb == "give" || verb == "release"
+    others := len(keys(values))
+    if has(values, "--approve") { others = others - 1 }
+    if verb != "ask" && (others > 0 || len(scope) > 0 || (has(values, "--approve") && !approving)) { usage_die(verb + " takes no such flag") }
+    // an empty --approve must not quietly mean "preview"
+    if has(values, "--approve") && values["--approve"] == "" { usage_die("--approve needs the digest from the preview") }
     if verb == "ask" {
         if len(pos) != 0 { usage_die("ask takes flags only") }
-        // an empty --approve must not quietly mean "preview"
-        if has(values, "--approve") && values["--approve"] == "" { usage_die("--approve needs the digest from the preview") }
         cmd_ask(values["--repo"], values["--commit"], scope, values["--question"], values["--title"], values["--approve"])
         return
     }
@@ -78,6 +84,16 @@ func main() {
     if verb == "show" {
         if len(pos) != 1 { usage_die("usage: barnraise show owner/repo#number") }
         cmd_show(pos[0])
+        return
+    }
+    if approving {
+        if len(pos) != 1 { usage_die("usage: barnraise " + verb + " owner/repo#number [--approve <digest>]") }
+        if verb == "give" { cmd_give(pos[0], values["--approve"]) } else { cmd_release(pos[0], values["--approve"]) }
+        return
+    }
+    if verb == "status" {
+        if len(pos) != 0 { usage_die("status takes no arguments") }
+        cmd_status()
         return
     }
     if verb == "trust" { cmd_trust(pos)  return }
