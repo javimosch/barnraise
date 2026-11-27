@@ -1,0 +1,22 @@
+// lib_probe: test-only program exposing validators. Usage: probe <what> <args...>
+type OutR struct { err string  commit string  scope []string  question string }
+type OutV struct { err string  count int  checked string  agent string }
+
+func main() {
+    a := args()
+    what := a[1]
+    if what == "request" {
+        req, err := parse_request(read_file(a[2]))
+        println(json(OutR{err: err, commit: req.commit, scope: req.scope, question: req.question}))
+    }
+    if what == "review" {
+        rev, err := parse_review(read_file(a[2]))
+        println(json(OutV{err: err, count: len(rev.findings), checked: rev.checked, agent: rev.agent}))
+    }
+    if what == "id" {
+        id, ok := parse_id(a[2])
+        if ok { println(id.owner + " " + id.repo + " " + str(id.number)) } else { println("invalid") }
+    }
+    if what == "path" { println(bad_path(a[2])) }
+    if what == "eligible" { println(eligibility(a[2], read_file(a[3]), read_file(a[4]))) }
+}

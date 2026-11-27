@@ -1,0 +1,79 @@
+// trust: the GitHub users whose requests this donor accepts. Starts empty.
+
+func home_dir() (d) {
+    d = env("BARNRAISE_HOME")
+    if d != "" { return }
+    h := env("HOME")
+    if h == "" { die(94, "local_state", "HOME is not set", []string{"set BARNRAISE_HOME"}) }
+    d = h + "/.barnraise"
+}
+
+func trust_path() (p) { p = home_dir() + "/trusted" }
+
+func trust_list() (users) {
+    users = []string{}
+    p := trust_path()
+    kind, size, mtime := stat(p)
+    if kind == 0 { return }
+    data := read_file(p)
+    // never treat an unreadable list as an empty one: it would be overwritten
+    if kind != 1 || (data == "" && size > 0) { die(94, "local_state", "cannot read " + p, []string{}) }
+    lines := split(data, "\n")
+    i := 0
+    while i < len(lines) {
+        u := trim(lines[i])
+        if valid_user(u) { users = append(users, to_lower(u)) }
+        i = i + 1
+    }
+}
+
+func is_trusted(user) (yes) {
+    yes = false
+    users := trust_list()
+    i := 0
+    while i < len(users) {
+        if users[i] == to_lower(user) { yes = true }
+        i = i + 1
+    }
+}
+
+func trust_save(users) {
+    mkdir(home_dir())
+    tmp := trust_path() + ".tmp." + to_hex(rand_bytes(6))
+    data := ""
+    if len(users) > 0 { data = join(sort(users), "\n") + "\n" }
+    if write_file(tmp, data) < 0 { die(94, "local_state", "cannot write in " + home_dir(), []string{}) }
+    if pr_rename(tmp, trust_path()) != 0 {
+        remove(tmp)
+        die(94, "local_state", "cannot replace " + trust_path(), []string{})
+    }
+}
+
+func print_trust(users) { println("{\"ok\":true,\"version\":\"1.0\",\"trusted\":" + json_strings(users) + "}") }
+
+// json(empty slice) must be [] and not null
+func json_strings(items) (s) {
+    s = "[]"
+    if len(items) > 0 { s = json(items) }
+}
+
+func cmd_trust(pos) {
+    if len(pos) == 1 && pos[0] == "ls" { print_trust(trust_list())  return }
+    if len(pos) != 2 || (pos[0] != "add" && pos[0] != "rm") { usage_die("usage: barnraise trust add <user> | rm <user> | ls") }
+    if !valid_user(pos[1]) { die(82, "validation", "not a GitHub user name", []string{}) }
+    user := to_lower(pos[1])
+    users := trust_list()
+    kept := []string{}
+    i := 0
+    while i < len(users) {
+        if users[i] != user { kept = append(kept, users[i]) }
+        i = i + 1
+    }
+    if pos[0] == "add" {
+        account := gh_api("users/" + user)
+        if json_field(account, ".type") != "User" { die(93, "not_eligible", "only personal accounts can be trusted, not organisations or bots", []string{}) }
+        kept = append(kept, user)
+    }
+    trust_save(kept)
+    print_trust(sort(kept))
+}

@@ -1,0 +1,86 @@
+// gh: all GitHub access goes through the gh CLI, started without a shell.
+
+func gh_timeout_ms() (n) { n = 60000 }
+
+// gh_try runs gh and returns the result without judging it.
+func gh_try(argv, input) (r) {
+    full := []string{"env", "GH_PROMPT_DISABLED=1", "GH_NO_UPDATE_NOTIFIER=1", "NO_COLOR=1", "GH_HOST=github.com", "gh"}
+    i := 0
+    while i < len(argv) {
+        full = append(full, argv[i])
+        i = i + 1
+    }
+    r = run(full, input, gh_timeout_ms())
+}
+
+func gh_fail(r) {
+    if r.code == -4 || r.code == 127 { die(90, "gh_missing", "the gh CLI was not found", []string{"install gh: https://cli.github.com"}) }
+    if r.code == -2 { die(105, "github_error", "gh timed out", []string{}) }
+    if r.code == -3 || r.code == -5 { die(105, "github_error", "gh returned output barnraise cannot read safely", []string{}) }
+    if r.code < 0 { die(110, "internal", "could not run gh", []string{}) }
+    if r.code == 4 || contains(r.err, "HTTP 401") { die(90, "not_authenticated", "gh is not logged in", []string{"ask the user to run: gh auth login"}) }
+    if contains(r.err, "HTTP 404") { die(92, "not_found", "GitHub has no such resource, or this login cannot see it", []string{}) }
+    detail := trim(r.err)
+    if unsafe_text(detail, true) { detail = "unreadable error text" }
+    if len(detail) > 300 { detail = substr(detail, 0, 300) }
+    die(105, "github_error", "gh failed: " + detail, []string{})
+}
+
+// gh_api GETs a REST path and returns a validated JSON body. Build `path` only
+// from identifiers that passed valid_user / valid_repo / parse_id.
+func gh_api(path) (body) {
+    r := gh_try([]string{"api", "--method", "GET", path}, "")
+    if r.code != 0 { gh_fail(r) }
+    if !json_valid(r.out) { die(105, "github_error", "gh returned something that is not JSON", []string{}) }
+    body = r.out
+}
+
+// json_field returns a string, number or boolean field as text ("" if absent).
+func json_field(doc, path) (v) {
+    v = ""
+    raw, e := json_get(doc, path)
+    if e != "" || raw == "null" { return }
+    if has_prefix(raw, "\"") { v = json_unquote(raw) } else { v = raw }
+}
+
+func valid_user(s) (yes) { yes = len(s) <= 39 && regex_match(s, "^[A-Za-z0-9]([A-Za-z0-9-]*)$") }
+
+func valid_repo(s) (yes) { yes = len(s) <= 100 && s != "." && s != ".." && regex_match(s, "^[A-Za-z0-9._-]+$") }
+
+type Id struct { owner string  repo string  number int }
+
+// parse_id reads owner/repo#number.
+func parse_id(s) (id, ok) {
+    id = Id{}
+    ok = false
+    g := regex_groups(s, "^([^/#]+)/([^/#]+)#([1-9][0-9]{0,8})$")
+    if len(g) != 4 || contains(s, "\n") { return }
+    if !valid_user(g[1]) || !valid_repo(g[2]) { return }
+    id = Id{owner: g[1], repo: g[2], number: parse_int(g[3])}
+    ok = true
+}
+
+func has_label(issue, name) (yes) {
+    yes = false
+    i := 0
+    while i < 100 {
+        raw, e := json_get(issue, ".labels[" + str(i) + "]")
+        if e != "" || raw == "" { return }
+        if to_lower(json_field(raw, ".name")) == name { yes = true }
+        i = i + 1
+    }
+}
+
+// eligibility says why an issue (and its repository) may not be taken as a
+// request from `owner` ("" if it may). Trust is checked separately.
+func eligibility(owner, issue, repo) (why) {
+    why = ""
+    who := to_lower(owner)
+    if to_lower(json_field(repo, ".owner.login")) != who { why = "the repository belongs to someone else" }
+    else if json_field(repo, ".owner.type") != "User" { why = "organisation repositories are not supported" }
+    else if json_field(repo, ".private") != "false" { why = "the repository is not public" }
+    else if to_lower(json_field(issue, ".user.login")) != who { why = "the issue was not opened by the repository owner" }
+    else if json_field(issue, ".state") != "open" { why = "the issue is not open" }
+    else if json_field(issue, ".pull_request") != "" { why = "this is a pull request, not an issue" }
+    else if !has_label(issue, "barnraise") { why = "the issue has no barnraise label" }
+}

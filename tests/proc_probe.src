@@ -1,0 +1,14 @@
+// proc_probe: test-only program. Usage: probe <timeout_ms> <stdin> <argv...>
+func main() {
+    all := args()
+    argv := []string{}
+    i := 3
+    while i < len(all) {
+        argv = append(argv, all[i])
+        i = i + 1
+    }
+    r := run(argv, all[2], parse_int(all[1]))
+    println(str(r.code))
+    print(r.out)
+    eprint(r.err)
+}

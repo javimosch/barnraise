@@ -1,0 +1,228 @@
+// formats: the request and review blocks (docs/SCOPE-0.1.md). Everything here
+// is written by strangers. machin's parse() never reports an error, so these
+// check json_valid and then the type of every field they read. Fields they do
+// not know are ignored. A repeated key reads as its first value everywhere,
+// because json_get is the only reader. Each validator returns err == "" when ok.
+
+type Request struct { commit string  scope []string  question string }
+type Finding struct { file string  line int  severity string  problem string  evidence string }
+type Review struct { commit string  agent string  model string  checked string  findings []Finding }
+
+func max_block_bytes() (n) { n = 60000 }
+
+// block returns the one fenced block tagged `tag`.
+func block(body, tag) (inner, err) {
+    inner = ""
+    err = ""
+    lines := split(body, "\n")
+    found := 0
+    open := false
+    got := []string{}
+    i := 0
+    while i < len(lines) {
+        line := trim(lines[i])
+        if open {
+            if line == "```" { open = false } else { got = append(got, lines[i]) }
+        } else if line == "```" + tag {
+            open = true
+            found = found + 1
+        }
+        i = i + 1
+    }
+    if found == 0 { err = "no " + tag + " block"  return }
+    if found > 1 { err = "more than one " + tag + " block"  return }
+    if open { err = "the " + tag + " block is not closed"  return }
+    inner = join(got, "\n")
+    if len(inner) > max_block_bytes() { err = "the " + tag + " block is too large"  inner = "" }
+}
+
+// char_count counts UTF-8 characters.
+func char_count(s) (n) {
+    n = 0
+    b := bytes(s)
+    i := 0
+    while i < len(b) {
+        c := byte_at(b, i)
+        if c < 128 || c >= 192 { n = n + 1 }
+        i = i + 1
+    }
+}
+
+// unsafe_text: control characters (terminal escapes) and direction overrides
+// (text that displays differently from what it says). Newline and tab are
+// allowed only when multiline.
+func unsafe_text(s, multiline) (bad) {
+    bad = false
+    b := bytes(s)
+    n := len(b)
+    i := 0
+    while i < n {
+        c := byte_at(b, i)
+        if c < 32 {
+            if !(multiline && (c == 10 || c == 9)) { bad = true }
+        }
+        if c == 127 { bad = true }
+        // U+0080..U+009F
+        if c == 194 && i + 1 < n {
+            if byte_at(b, i + 1) < 160 { bad = true }
+        }
+        // U+202A..U+202E and U+2066..U+2069
+        if c == 226 && i + 2 < n {
+            d := byte_at(b, i + 1)
+            e := byte_at(b, i + 2)
+            if d == 128 && e >= 170 && e <= 174 { bad = true }
+            if d == 129 && e >= 166 && e <= 169 { bad = true }
+        }
+        i = i + 1
+    }
+}
+
+// text reads a string field of 1..max characters.
+func text(doc, path, max, multiline) (v, err) {
+    v = ""
+    err = ""
+    raw, e := json_get(doc, path)
+    if e != "" { err = path + " is missing"  return }
+    if !has_prefix(raw, "\"") { err = path + " must be a string"  return }
+    // a NUL would silently cut the string short
+    if contains(raw, "\\u0000") { err = path + " must not contain NUL"  return }
+    v = json_unquote(raw)
+    if trim(v) == "" { err = path + " must not be empty" }
+    else if char_count(v) > max { err = path + " is longer than " + str(max) + " characters" }
+    else if unsafe_text(v, multiline) { err = path + " contains control or direction-override characters" }
+    if err != "" { v = "" }
+}
+
+func natural(doc, path) (n, err) {
+    n = 0
+    err = ""
+    raw, e := json_get(doc, path)
+    if e != "" { err = path + " is missing"  return }
+    if !regex_match(raw, "^[1-9][0-9]{0,8}$") { err = path + " must be a positive integer"  return }
+    n = parse_int(raw)
+}
+
+func is_commit(s) (yes) { yes = len(s) == 40 && regex_match(s, "^[0-9a-f]+$") }
+
+// bad_path says why p is not a safe repository-relative path ("" if it is).
+// A trailing slash names a directory.
+func bad_path(p) (why) {
+    why = ""
+    if p == "" { why = "empty path"  return }
+    if len(p) > 300 { why = "path too long"  return }
+    if unsafe_text(p, false) { why = "path has control or direction-override characters"  return }
+    if contains(p, "\\") { why = "path has a backslash"  return }
+    if has_prefix(p, "/") { why = "path is absolute"  return }
+    parts := split(p, "/")
+    last := len(parts) - 1
+    i := 0
+    while i <= last {
+        part := parts[i]
+        if part == "" && !(i == last && i > 0) { why = "path has an empty part" }
+        if part == "." || part == ".." { why = "path has a . or .. part" }
+        if to_lower(part) == ".git" { why = "path enters .git" }
+        i = i + 1
+    }
+}
+
+// array_len checks that path is an array of at most max items.
+func array_len(doc, path, max) (n, err) {
+    n = 0
+    err = ""
+    raw, e := json_get(doc, path)
+    if e != "" { err = path + " is missing"  return }
+    if !has_prefix(raw, "[") { err = path + " must be an array"  return }
+    while true {
+        item, miss := json_get(doc, path + "[" + str(n) + "]")
+        if miss != "" || item == "" { return }
+        n = n + 1
+        if n > max { err = path + " has more than " + str(max) + " items"  return }
+    }
+}
+
+func header_ok(doc) (commit, err) {
+    commit = ""
+    err = ""
+    if !json_valid(doc) { err = "not valid JSON"  return }
+    if !has_prefix(trim(doc), "{") { err = "must be a JSON object"  return }
+    ver, e := json_get(doc, ".v")
+    if e != "" || ver != "1" { err = "unsupported version: .v must be 1"  return }
+    commit, err = text(doc, ".commit", 40, false)
+    if err == "" && !is_commit(commit) { err = ".commit must be 40 lowercase hex characters"  commit = "" }
+}
+
+func parse_request(body) (req, err) {
+    req = Request{}
+    err = ""
+    doc, berr := block(body, "barnraise-request")
+    if berr != "" { err = berr  return }
+    commit, herr := header_ok(doc)
+    if herr != "" { err = herr  return }
+    question, qerr := text(doc, ".question", 1000, true)
+    if qerr != "" { err = qerr  return }
+    n, aerr := array_len(doc, ".scope", 20)
+    if aerr != "" { err = aerr  return }
+    if n == 0 { err = ".scope must name at least one path"  return }
+    scope := []string{}
+    i := 0
+    while i < n {
+        p, perr := text(doc, ".scope[" + str(i) + "]", 300, false)
+        if perr != "" { err = perr  return }
+        why := bad_path(p)
+        if why != "" { err = ".scope[" + str(i) + "]: " + why  return }
+        scope = append(scope, p)
+        i = i + 1
+    }
+    req = Request{commit: commit, scope: scope, question: question}
+}
+
+func parse_finding(doc, at) (f, err) {
+    f = Finding{}
+    file, e1 := text(doc, at + ".file", 300, false)
+    line, e2 := natural(doc, at + ".line")
+    severity, e3 := text(doc, at + ".severity", 6, false)
+    problem, e4 := text(doc, at + ".problem", 2000, true)
+    evidence, e5 := text(doc, at + ".evidence", 2000, true)
+    err = e1
+    if err == "" { err = e2 }
+    if err == "" { err = e3 }
+    if err == "" { err = e4 }
+    if err == "" { err = e5 }
+    if err == "" && severity != "high" && severity != "medium" && severity != "low" { err = at + ".severity must be high, medium or low" }
+    if err == "" && (bad_path(file) != "" || has_suffix(file, "/")) { err = at + ".file is not a safe file path" }
+    if err == "" { f = Finding{file: file, line: line, severity: severity, problem: problem, evidence: evidence} }
+}
+
+// parse_review validates the shape only. Whether each file and line exist is
+// checked by submit against the fetched files.
+func parse_review(doc) (rev, err) {
+    rev = Review{}
+    commit, herr := header_ok(doc)
+    err = herr
+    if err != "" { return }
+    if len(doc) > max_block_bytes() { err = "the review is too large"  return }
+    agent, e1 := text(doc, ".agent", 100, false)
+    model, e2 := text(doc, ".model", 100, false)
+    n, e3 := array_len(doc, ".findings", 50)
+    err = e1
+    if err == "" { err = e2 }
+    if err == "" { err = e3 }
+    if err != "" { return }
+    findings := []Finding{}
+    i := 0
+    while i < n {
+        f, ferr := parse_finding(doc, ".findings[" + str(i) + "]")
+        if ferr != "" { err = ferr  return }
+        findings = append(findings, f)
+        i = i + 1
+    }
+    checked := ""
+    raw, miss := json_get(doc, ".checked")
+    if miss == "" {
+        c, cerr := text(doc, ".checked", 2000, true)
+        if cerr != "" { err = cerr  return }
+        checked = c
+    }
+    if n == 0 && checked == "" { err = "a review with no findings needs .checked: what you looked at"  return }
+    rev = Review{commit: commit, agent: agent, model: model, checked: checked, findings: findings}
+}

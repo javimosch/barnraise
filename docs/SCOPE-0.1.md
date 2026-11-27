@@ -1,6 +1,6 @@
 # Scope: v0.1, one honest loop
 
-> Proposed. Nothing here is built. Work is tracked with `br` in `.beads/`.
+> In development. `br` in `.beads/` shows what is built.
 
 ## Goal
 
@@ -108,10 +108,11 @@ from following text that it reads.
 machin 0.146.3's `exec` and `system` take a shell command string. `barnraise`
 passes values that strangers control, so **a shell string is not acceptable**.
 
-Preferred: an argument-list builtin upstream in machin. Otherwise: a small C shim
-calling `execvp`, as [sealed](https://github.com/javimosch/sealed) does. Either
-way, validate every identifier before use and send comment bodies from a file or
-standard input.
+**Decided:** a small C shim, [`src/proc.h`](../src/proc.h), calling `execvp`, as
+[sealed](https://github.com/javimosch/sealed) does. It keeps v0.1 independent of
+a compiler release. An argument-list builtin upstream in machin is still wanted.
+Every identifier is validated before use, and comment bodies go through standard
+input.
 
 Remote text also needs real JSON checks: machin's `parse` does not report errors,
 so check `json_valid` and then every field.

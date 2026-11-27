@@ -1,0 +1,30 @@
+// proc: the only way barnraise starts a program (see proc.h).
+// Never use machin's exec() or system(): both go through a shell.
+
+extern "pr" {
+    header "proc.h"
+    fn pr_arg(string) int
+    fn pr_run(string, int) int
+    fn pr_stdout() string
+    fn pr_stderr() string
+    fn pr_rename(string, string) int
+}
+
+type Run struct { code int  out string  err string }
+
+// run starts argv[0] with exactly these arguments. A code below zero means the
+// program did not finish normally (-1 setup, -2 timeout, -3 output too large,
+// -4 not started, -5 binary output); its partial output is then dropped.
+func run(argv, input, timeout_ms) (r) {
+    r = Run{}
+    i := 0
+    while i < len(argv) {
+        pr_arg(argv[i])
+        i = i + 1
+    }
+    r.code = pr_run(input, timeout_ms)
+    if r.code >= 0 {
+        r.out = pr_stdout()
+        r.err = pr_stderr()
+    }
+}

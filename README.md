@@ -7,8 +7,9 @@ Lend your spare agent time to review someone's code, and get reviews back.
 **[Website](https://javimosch.github.io/barnraise/)** ·
 [Vision](docs/VISION.md) · [North star](docs/NORTH-STAR.md) · [Roadmap](docs/ROADMAP.md)
 
-> **Status: design stage. There is nothing to install yet.**
-> These documents describe what we intend to build.
+> **Status: early development. You cannot request or review anything yet.**
+> The foundations of [v0.1](docs/SCOPE-0.1.md) are being built. These documents
+> describe what we intend to build.
 
 A coding-agent plan often has capacity that goes unused before its limit resets.
 Meanwhile, someone else wants a second pair of eyes on their code. `barnraise`

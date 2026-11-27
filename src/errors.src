@@ -1,0 +1,19 @@
+// errors: the typed error body (cli-output-spec §3). The code is the exit code.
+
+// 80 invalid_args · 82 validation · 90 gh_missing / not_authenticated
+// 91 untrusted_owner · 92 not_found · 93 not_eligible · 94 local_state
+// 105 github_error (retry may help) · 110 internal
+func err_json(code, kind, msg, suggestions) (s) {
+    rec := "false"
+    if code >= 100 && code < 110 { rec = "true" }
+    hints := "[]"
+    if len(suggestions) > 0 { hints = json(suggestions) }
+    s = "{\"ok\":false,\"error\":{\"code\":" + str(code) + ",\"type\":" + json(kind) + ",\"message\":" + json(msg) + ",\"recoverable\":" + rec + ",\"suggestions\":" + hints + "}}"
+}
+
+func die(code, kind, msg, suggestions) {
+    eprint(err_json(code, kind, msg, suggestions) + "\n")
+    exit(code)
+}
+
+func usage_die(msg) { die(80, "invalid_args", msg, []string{"barnraise help-json"}) }

@@ -1,0 +1,18 @@
+name: ci
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install machin (pinned, hash checked)
+        run: |
+          mkdir -p "$HOME/.local/bin"
+          curl -sSfL --retry 3 -o "$HOME/.local/bin/machin" https://github.com/javimosch/machin/releases/download/v0.146.3/machin-v0.146.3-linux-amd64
+          echo "a8b64caecd6583a44d9f0daa4c6b0fbc40ce7ebb8de2a070dd2b833e8727db57  $HOME/.local/bin/machin" | sha256sum -c -
+          chmod +x "$HOME/.local/bin/machin"
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+      - run: ./build.sh
+      - run: python3 -m unittest discover -s tests -v
