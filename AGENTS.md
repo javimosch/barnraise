@@ -25,10 +25,10 @@ Setting up must not trust anyone, post anything, or start a review.
    exists, use another new name.
 
    ```sh
-   mkdir barnraise-v0.1.0
-   cd barnraise-v0.1.0
-   curl -sSfLO https://github.com/javimosch/barnraise/releases/download/v0.1.0/barnraise-linux-x86_64
-   curl -sSfLO https://github.com/javimosch/barnraise/releases/download/v0.1.0/SHA256SUMS
+   mkdir barnraise-v0.1.1
+   cd barnraise-v0.1.1
+   curl -sSfLO https://github.com/javimosch/barnraise/releases/download/v0.1.1/barnraise-linux-x86_64
+   curl -sSfLO https://github.com/javimosch/barnraise/releases/download/v0.1.1/SHA256SUMS
    sha256sum -c SHA256SUMS
    ```
 

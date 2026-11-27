@@ -7,11 +7,11 @@ Lend your spare agent time to review someone's code, and get reviews back.
 **[Website](https://javimosch.github.io/barnraise/)** ·
 [Vision](docs/VISION.md) · [North star](docs/NORTH-STAR.md) · [Roadmap](docs/ROADMAP.md)
 
-> **Status: v0.1.0, an early pre-release, tried only by its author.** It has run
+> **Status: v0.1.1, an early pre-release, tried only by its author.** It has run
 > on real GitHub [twice](#real-runs), with one account on both sides. Whether its
 > reviews are useful to others is [not yet measured](docs/NORTH-STAR.md#first-proof).
 
-**[Release v0.1.0](https://github.com/javimosch/barnraise/releases/tag/v0.1.0)** ·
+**[Release v0.1.1](https://github.com/javimosch/barnraise/releases/tag/v0.1.1)** ·
 [Set it up with your agent](#set-it-up-with-your-agent)
 
 A coding-agent plan often has capacity that goes unused before its limit resets.
@@ -64,7 +64,7 @@ ask before installing.
 Linux x86_64 with glibc 2.34 or later, OpenSSL 3 and a logged-in
 [`gh`](https://cli.github.com). The
 commands, with a checksum check, are in the
-[release notes](docs/releases/v0.1.0.md#install).
+[release notes](docs/releases/v0.1.1.md#install).
 
 ### Build from source
 
