@@ -53,7 +53,12 @@ command for recording which findings you acted on.
 
 Point your coding agent at this repository and ask it to set barnraise up.
 [AGENTS.md](AGENTS.md) tells it to explain the status, check what is missing and
-ask before installing. This path has not yet been tried with a fresh agent.
+ask before installing. It was tried on 2026-11-27 with three fresh Claude Code
+agents (Claude Sonnet 5.5, low effort), given only the repository's address, a
+temporary home folder, a fake `gh` and a limited set of commands: all three asked
+before building, then installed the binary and skill without trusting or posting
+anything. Other agents, a real `gh` login and finding the skill from a user's own
+skill folder are untested.
 
 ### Build from source
 
