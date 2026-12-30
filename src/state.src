@@ -3,7 +3,7 @@
 // would reset the donor's limits. barnraise never writes an empty file, so an
 // empty one is a fault. "No job" is no file.
 
-type Entry struct { ts int  kind string  target string  commit string  digest string  state string  url string }
+type Entry struct { ts int  kind string  target string  commit string  digest string  state string  url string  standing bool }
 // request is the digest of the whole request as claimed. A job written by an
 // older version has none, and is not trusted to be unchanged.
 type Job struct { target string  commit string  request string }

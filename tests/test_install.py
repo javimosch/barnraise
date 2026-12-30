@@ -129,6 +129,18 @@ class SkillTest(Installs):
         self.assertLess(len(text), 1200)
         self.assertFalse(os.path.exists(self.p(".claude")), "no folder is made for an absent harness")
 
+    def test_a_harness_folder_that_is_a_link_to_the_skills_folder_is_not_a_conflict(self):
+        os.makedirs(self.p(".agents", "skills"))
+        os.makedirs(self.p(".claude"))
+        os.symlink(self.p(".agents", "skills"), self.p(".claude", "skills"))
+        out = self.cli("skill", "install", "--link", self.p(".claude", "skills"))[1]
+        self.assertEqual(out["skipped"], [], out)
+        self.assertIn(self.p(".claude", "skills", "barnraise"), out["linked"])
+        self.assertFalse(os.path.islink(self.skill()))
+        code, gone = self.cli("skill", "uninstall")
+        self.assertEqual((code, gone["removed"], gone["not_removed"]), (0, True, []), gone)
+        self.assertTrue(os.path.islink(self.p(".claude", "skills")))
+
     def test_links_for_claude_and_named_folders_then_removes_them_all(self):
         os.makedirs(self.p(".claude"))
         extra = self.p("harness", "skills")

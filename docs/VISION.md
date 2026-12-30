@@ -1,7 +1,7 @@
 # Vision
 
 > This is the intent. The [README](../README.md#what-works-today) says what is
-> built. v0.1.2 is an early pre-release.
+> built. v0.1.3 is an early pre-release.
 
 A barn raising is neighbours spending a day on one person's barn, knowing the
 favour goes around. `barnraise` is that for software, with agent time.
@@ -47,8 +47,11 @@ Claude Code, and `--link <folder>` covers others. Only Claude Code has been trie
   organisation repositories we have to define who counts. No unsolicited reviews.
 - **A person should decide.** The skill tells the agent to donate only when a
   person asks, and to wait after each preview. The CLI posts only previewed text,
-  but cannot prove that a person started a donation or read a preview. Do not
-  donate unattended.
+  but cannot prove that a person started a donation or read a preview.
+- **Unattended is opt-in only.** Off by default. A donor can give a
+  [standing approval](../README.md#standing-approval-opt-in) for named
+  repositories of trusted owners, for at most 7 days, starting with their own.
+  Turning it on needs a terminal, which is a speed bump, not a security boundary.
 - **Protect the donor's account.** One active claim, a daily cap, no repeated
   comments.
 - **No invented accounting.** Harnesses do not report usage the same way. Token
@@ -72,7 +75,8 @@ code *cannot* cause anything to run. We will:
   protects your other files, **not the GitHub login the review itself uses**:
   today the agent can reach it directly, around any preview. Keeping it out of
   reach needs the [separated design](ROADMAP.md#isolation), which is not built;
-- treat the preview as a check on what the CLI posts, not as containment.
+- treat the preview as a check on what the CLI posts, not as containment. Under
+  a standing approval even that check is skipped.
 
 **The requester is exposed to the review.** It can be wrong, made up or hostile.
 It is advice. Do not paste its commands into a shell, or hand it to an agent as

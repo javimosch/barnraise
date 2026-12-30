@@ -7,11 +7,11 @@ Lend your spare agent time to review someone's code, and get reviews back.
 **[Website](https://javimosch.github.io/barnraise/)** ·
 [Vision](docs/VISION.md) · [North star](docs/NORTH-STAR.md) · [Roadmap](docs/ROADMAP.md)
 
-> **Status: v0.1.2, an early pre-release, tried only by its author.** It has run
+> **Status: v0.1.3, an early pre-release, tried only by its author.** It has run
 > on real GitHub [twice](#real-runs), with one account on both sides. Whether its
 > reviews are useful to others is [not yet measured](docs/NORTH-STAR.md#first-proof).
 
-**[Release v0.1.2](https://github.com/javimosch/barnraise/releases/tag/v0.1.2)** ·
+**[Release v0.1.3](https://github.com/javimosch/barnraise/releases/tag/v0.1.3)** ·
 [Set it up with your agent](#set-it-up-with-your-agent)
 
 A coding-agent plan often has capacity that goes unused before its limit resets.
@@ -28,8 +28,10 @@ plan, and publish what it found.
 - **CLI first, agent first.** A single [machin](https://github.com/javimosch/machin)
   binary following the [agent-first CLI specs](https://cli-specs.intrane.fr/).
 - **No server.** GitHub holds requests, claims and reviews.
-- **Preview before posting.** The CLI posts only the text it previewed, and your
-  agent is told to wait for you. It cannot prove that you read it.
+- **Preview before posting.** By default the CLI posts only the text it
+  previewed, and your agent is told to wait for you. It cannot prove that you
+  read it. You can opt out for chosen repositories:
+  [standing approval](#standing-approval-opt-in).
 
 ## What works today
 
@@ -43,12 +45,41 @@ plan, and publish what it found.
 | `give` | Claims a request, then fetches its files as data | a claim comment |
 | `submit` | Checks findings against the fetched files | a review comment |
 | `release` | Drops your claim | a comment, while the claim holds |
-| `status` | Your active job and recent posts, from local state | nothing |
+| `standing add\|rm\|ls` | Turns [standing approval](#standing-approval-opt-in) on or off per repository | nothing |
+| `status` | Your active job, recent posts and standing approval, from local state | nothing |
 | `install`, `uninstall` | Copies the binary to `~/.local/bin`, or removes it | nothing |
 | `skill install\|uninstall` | Adds or removes the skill and its links; never replaces files that are not its own | nothing |
 
 A command that posts first returns a preview and a digest. It posts only when run
-again with `--approve <digest>`. `help-json` lists every flag.
+again with `--approve <digest>`, or with `--standing` on a repository you listed.
+`help-json` lists every flag.
+
+## Standing approval (opt-in)
+
+Off by default. It lets your agent post on chosen repositories without you
+reading a preview, for a limited time.
+
+```sh
+barnraise trust add you                    # only trusted owners can be listed
+barnraise standing add you/project         # 24 hours; --for 12h or --for 3d, at most 7d
+barnraise standing ls
+barnraise standing rm you/project
+```
+
+- `standing add` needs an interactive terminal, so an ordinary agent shell does
+  not turn it on casually. **This is not a security boundary:** anything running
+  as your user can fake a terminal, edit `~/.barnraise`, or call `gh` directly.
+- Only `ask`, `give` and `submit` take `--standing`. `release` still needs
+  `--approve`.
+- Without the flag, or for a repository that is not listed, has expired or whose
+  owner is no longer trusted, you get the usual preview.
+- Daily limits, one active job, duplicate checks, and the `@mention`, secret and
+  path refusals still apply.
+- `status` lists every post made this way.
+
+**Nobody reads a standing post before it is public.** A review is written by an
+agent that read files which may try to steer it, and the refusals are not a secret
+scanner. Start with your own repositories.
 
 **Not built:** a command for recording which findings you acted on, and updates
 (`update`).
@@ -64,7 +95,7 @@ ask before installing.
 Linux x86_64 with glibc 2.34 or later, OpenSSL 3 and a logged-in
 [`gh`](https://cli.github.com). The
 commands, with a checksum check, are in the
-[release notes](docs/releases/v0.1.2.md#install).
+[release notes](docs/releases/v0.1.3.md#install).
 
 ### Build from source
 

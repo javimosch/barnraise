@@ -108,7 +108,7 @@ func read_review(path) (rev) {
     rev = got
 }
 
-func cmd_submit(target, path, approve) {
+func cmd_submit(target, path, approve, standing) {
     if path == "" { usage_die("submit needs --file <review.json>") }
     if !parses_as_id(target) { die(82, "validation", "the id must look like owner/repo#number", []string{"barnraise status"}) }
     job, active := job_read()
@@ -128,7 +128,7 @@ func cmd_submit(target, path, approve) {
     if berr != "" || doc != review_json(rev) { die(82, "validation", "a line of the review text looks like a barnraise block", []string{"reword that line"}) }
     if len(body) > 60000 { die(82, "review_too_large", "the rendered review is too long for one comment", []string{"keep fewer or shorter findings"}) }
     plan := Plan{kind: "review", target: job.target, commit: job.commit, title: "", body: body}
-    posted, url, already := post(plan, approve, "barnraise submit " + job.target + " --file " + path)
+    posted, url, already := post(plan, approve, "barnraise submit " + job.target + " --file " + path, standing)
     if !posted { return }
     remove_job(dir)
     left := ""

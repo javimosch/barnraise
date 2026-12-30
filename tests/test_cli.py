@@ -92,7 +92,8 @@ class CliTest(unittest.TestCase):
         catalog = self.cli("help-json")[1]
         self.assertEqual(sorted(catalog["commands"]),
                          ["ask", "doctor", "give", "guide", "help", "help-json", "install", "list", "release", "show",
-                          "skill install", "skill uninstall", "status", "submit", "trust add",
+                          "skill install", "skill uninstall", "standing add",
+                          "standing ls", "standing rm", "status", "submit", "trust add",
                           "trust ls", "trust rm", "uninstall", "version"])
         self.assertEqual(self.cli("--help-json")[1], catalog)
         for name in ("verdict", "update"):

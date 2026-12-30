@@ -22,6 +22,7 @@ Detailed in [SCOPE-0.1](SCOPE-0.1.md). Tracked with `br`.
 - [x] `AGENTS.md` as the install path
 - [x] End-to-end run on real GitHub, and spec conformance
 - [x] v0.1.0 pre-release for Linux x86_64
+- [x] Opt-in standing approval for unattended posting, per repository, expiring (v0.1.3)
 - [ ] Three coding agents chosen, their terms checked, the skill verified in each
 - [ ] Pass mark committed, then ten reviews
 

@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.1.3 (pre-release), 2026-12-30
+
+Opt-in standing approval: post on listed repositories without a preview, for a
+limited time (`standing add|rm|ls`, `--standing`). Off by default. `skill install`
+no longer reports a conflict when a harness skills folder is a link to
+`~/.agents/skills`. [Release notes](docs/releases/v0.1.3.md).
+
 ## 0.1.2 (pre-release), 2026-11-28
 
 A job is bound to the whole request, not only its commit. The guide and `doctor`

@@ -19,7 +19,7 @@ func request_body(commit, scope, question) (body) {
         json(ReqBlock{v: 1, commit: commit, scope: scope, question: question}) + "\n```"
 }
 
-func cmd_ask(repo, commit, scope, question, title, approve) {
+func cmd_ask(repo, commit, scope, question, title, approve, standing) {
     owner, name, ok := parse_repo(repo)
     if !ok { usage_die("ask needs --repo owner/repo") }
     if !is_commit(commit) { die(82, "validation", "--commit must be the full 40-character commit hash, in lowercase", []string{"git rev-parse HEAD"}) }
@@ -36,7 +36,7 @@ func cmd_ask(repo, commit, scope, question, title, approve) {
     heading := title
     if heading == "" { heading = "Review request at " + substr(commit, 0, 12) }
     plan := Plan{kind: "request", target: owner + "/" + name, commit: commit, title: heading, body: body}
-    posted, url, already := post(plan, approve, "barnraise ask <the same arguments>")
+    posted, url, already := post(plan, approve, "barnraise ask <the same arguments>", standing)
     if posted { print_result(plan, url, already) }
 }
 

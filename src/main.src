@@ -1,6 +1,6 @@
 // main: argument parsing and dispatch.
 
-func semver() (s) { s = "0.1.2" }
+func semver() (s) { s = "0.1.3" }
 
 // cli-update-spec §1: the version is sha256[:12] of the binary.
 func content_version() (v) {
@@ -21,14 +21,17 @@ func help_json() (s) {
         "\"skill install\":{\"args\":[],\"auth\":false,\"flags\":[\"--link <skills folder>\"]}," +
         "\"skill uninstall\":{\"args\":[],\"auth\":false,\"flags\":[\"--link <skills folder>\"]}," +
         "\"version\":{\"args\":[],\"auth\":false}," +
+        "\"standing add\":{\"args\":[\"owner/repo\"],\"auth\":false,\"flags\":[\"--for <n>h|<n>d\"],\"needs\":\"an interactive terminal; only the user turns this on\"}," +
+        "\"standing rm\":{\"args\":[\"owner/repo\"],\"auth\":false}," +
+        "\"standing ls\":{\"args\":[],\"auth\":false}," +
         "\"trust add\":{\"args\":[\"user\"],\"auth\":true}," +
         "\"trust rm\":{\"args\":[\"user\"],\"auth\":false}," +
         "\"trust ls\":{\"args\":[],\"auth\":false}," +
-        "\"ask\":{\"args\":[],\"auth\":true,\"flags\":[\"--repo owner/repo\",\"--commit <40 hex>\",\"--scope <path> (repeatable)\",\"--question <text>\",\"--title <text>\",\"--approve <digest>\"],\"posts\":\"an issue, only with --approve\"}," +
+        "\"ask\":{\"args\":[],\"auth\":true,\"flags\":[\"--repo owner/repo\",\"--commit <40 hex>\",\"--scope <path> (repeatable)\",\"--question <text>\",\"--title <text>\",\"--approve <digest>\",\"--standing\"],\"posts\":\"an issue, only with --approve, or --standing on a listed repository\"}," +
         "\"list\":{\"args\":[],\"auth\":true}," +
-        "\"give\":{\"args\":[\"owner/repo#number\"],\"auth\":true,\"flags\":[\"--approve <digest>\"],\"posts\":\"a claim comment, only with --approve; on your own active job it posts nothing and fetches what is missing\"}," +
+        "\"give\":{\"args\":[\"owner/repo#number\"],\"auth\":true,\"flags\":[\"--approve <digest>\",\"--standing\"],\"posts\":\"a claim comment, only with --approve, or --standing on a listed repository; on your own active job it posts nothing and fetches what is missing\"}," +
         "\"release\":{\"args\":[\"owner/repo#number\"],\"auth\":true,\"flags\":[\"--approve <digest>\"],\"posts\":\"a release comment, only with --approve and only while your claim holds\"}," +
-        "\"submit\":{\"args\":[\"owner/repo#number\"],\"auth\":true,\"flags\":[\"--file <review.json>\",\"--approve <digest>\"],\"posts\":\"one review comment, only with --approve and only while your claim holds\"}," +
+        "\"submit\":{\"args\":[\"owner/repo#number\"],\"auth\":true,\"flags\":[\"--file <review.json>\",\"--approve <digest>\",\"--standing\"],\"posts\":\"one review comment, only with --approve (or --standing on a listed repository) and only while your claim holds\"}," +
         "\"status\":{\"args\":[],\"auth\":false}," +
         "\"show\":{\"args\":[\"owner/repo#number\"],\"auth\":true}}," +
         "\"flags\":{\"--json\":\"accepted; output is always JSON\",\"--no-interactive\":\"accepted; barnraise never prompts\",\"--yes\":\"accepted; barnraise never prompts\"}," +
@@ -37,13 +40,15 @@ func help_json() (s) {
 }
 
 // each of these takes the next argument, whatever it looks like
-func is_value_flag(a) (yes) { yes = a == "--repo" || a == "--commit" || a == "--scope" || a == "--question" || a == "--title" || a == "--approve" || a == "--file" || a == "--prefix" || a == "--link" }
+func is_value_flag(a) (yes) { yes = a == "--repo" || a == "--commit" || a == "--scope" || a == "--question" || a == "--title" || a == "--approve" || a == "--file" || a == "--prefix" || a == "--link" || a == "--for" }
 
 func flags_of(verb) (allowed) {
     allowed = []string{}
-    if verb == "ask" { allowed = []string{"--repo", "--commit", "--scope", "--question", "--title", "--approve"} }
-    if verb == "give" || verb == "release" { allowed = []string{"--approve"} }
-    if verb == "submit" { allowed = []string{"--approve", "--file"} }
+    if verb == "ask" { allowed = []string{"--repo", "--commit", "--scope", "--question", "--title", "--approve", "--standing"} }
+    if verb == "give" { allowed = []string{"--approve", "--standing"} }
+    if verb == "release" { allowed = []string{"--approve"} }
+    if verb == "standing" { allowed = []string{"--for"} }
+    if verb == "submit" { allowed = []string{"--approve", "--file", "--standing"} }
     if verb == "install" || verb == "uninstall" { allowed = []string{"--prefix"} }
     if verb == "skill" { allowed = []string{"--link"} }
 }
@@ -54,6 +59,7 @@ func main() {
     values := make(map[string]string)
     scope := []string{}
     human := false
+    standing := false
     u := 1
     while u < len(all) {
         if !valid_utf8(all[u]) { usage_die("an argument is not valid UTF-8") }
@@ -66,6 +72,8 @@ func main() {
         if a == "--help" || a == "-h" || a == "--help-json" { println(help_json())  return }
         if a == "--human" {
             human = true
+        } else if a == "--standing" {
+            standing = true
         } else if a == "--json" || a == "--no-interactive" || a == "--yes" || a == "-y" {
         } else if is_value_flag(a) {
             if i + 1 >= len(all) { usage_die(a + " needs a value") }
@@ -95,16 +103,18 @@ func main() {
     approving := verb == "give" || verb == "release" || verb == "submit"
     given := keys(values)
     if len(scope) > 0 { given = append(given, "--scope") }
+    if standing { given = append(given, "--standing") }
     allowed := flags_of(verb)
     k := 0
     while k < len(given) {
         if !listed(allowed, given[k]) { usage_die(verb + " takes no " + given[k] + " flag") }
         // an empty --approve must not quietly mean "preview", nor an empty folder "the default"
         if has(values, given[k]) {
-            if values[given[k]] == "" && (given[k] == "--approve" || given[k] == "--prefix" || given[k] == "--link") { usage_die(given[k] + " needs a value") }
+            if values[given[k]] == "" && (given[k] == "--approve" || given[k] == "--prefix" || given[k] == "--link" || given[k] == "--for") { usage_die(given[k] + " needs a value") }
         }
         k = k + 1
     }
+    if standing && has(values, "--approve") { usage_die("give --standing or --approve, not both") }
     if verb == "doctor" {
         if len(pos) != 0 { usage_die("doctor takes no arguments") }
         cmd_doctor()
@@ -127,7 +137,7 @@ func main() {
     }
     if verb == "ask" {
         if len(pos) != 0 { usage_die("ask takes flags only") }
-        cmd_ask(values["--repo"], values["--commit"], scope, values["--question"], values["--title"], values["--approve"])
+        cmd_ask(values["--repo"], values["--commit"], scope, values["--question"], values["--title"], values["--approve"], standing)
         return
     }
     if verb == "list" {
@@ -142,8 +152,8 @@ func main() {
     }
     if approving {
         if len(pos) != 1 { usage_die("usage: barnraise " + verb + " owner/repo#number [--approve <digest>]") }
-        if verb == "give" { cmd_give(pos[0], values["--approve"]) }
-        else if verb == "submit" { cmd_submit(pos[0], values["--file"], values["--approve"]) }
+        if verb == "give" { cmd_give(pos[0], values["--approve"], standing) }
+        else if verb == "submit" { cmd_submit(pos[0], values["--file"], values["--approve"], standing) }
         else { cmd_release(pos[0], values["--approve"]) }
         return
     }
@@ -153,6 +163,7 @@ func main() {
         return
     }
     if verb == "trust" { cmd_trust(pos)  return }
+    if verb == "standing" { cmd_standing(pos, values["--for"])  return }
     if verb == "help" || verb == "help-json" || verb == "version" {
         if len(pos) != 0 { usage_die(verb + " takes no arguments") }
         // here "version" is the tool's, matching the guide (cli-guide-spec §4);

@@ -7,7 +7,8 @@ pre-release, tried only by its author. It lets their agent request and donate co
 reviews on public GitHub repositories. Reviewing means reading a stranger's files,
 which can try to instruct you.
 
-Setting up must not trust anyone, post anything, or start a review.
+Setting up must not trust anyone, post anything, or start a review. Never turn on
+standing approval (`barnraise standing add`): only your user does that.
 
 1. **Check, without installing anything:** Linux on x86_64 (`uname -sm`), and the
    [`gh`](https://cli.github.com) CLI, logged in (`gh auth status`). The release
@@ -25,10 +26,10 @@ Setting up must not trust anyone, post anything, or start a review.
    exists, use another new name.
 
    ```sh
-   mkdir barnraise-v0.1.2
-   cd barnraise-v0.1.2
-   curl -sSfLO https://github.com/javimosch/barnraise/releases/download/v0.1.2/barnraise-linux-x86_64
-   curl -sSfLO https://github.com/javimosch/barnraise/releases/download/v0.1.2/SHA256SUMS
+   mkdir barnraise-v0.1.3
+   cd barnraise-v0.1.3
+   curl -sSfLO https://github.com/javimosch/barnraise/releases/download/v0.1.3/barnraise-linux-x86_64
+   curl -sSfLO https://github.com/javimosch/barnraise/releases/download/v0.1.3/SHA256SUMS
    sha256sum -c SHA256SUMS
    ```
 

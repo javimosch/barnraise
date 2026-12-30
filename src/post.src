@@ -166,13 +166,13 @@ func without_slot(entries, p) (kept) {
 
 // record stores a confirmed post and moves the job along. The job moves first:
 // if we stop in between, running again finds the post and finishes.
-func record(p, entries, digest, url) {
+func record(p, entries, digest, url, standing) {
     // adopting an old post must not touch a job that has moved on since
     job, active := job_read()
     mine := active && to_lower(job.target) == to_lower(p.target)
     if p.kind == "claim" && !active { job_set(p.target, p.commit, p.request) }
     if (p.kind == "review" || p.kind == "release") && mine { job_clear() }
-    ledger_write(append(without_slot(entries, p), Entry{ts: now(), kind: p.kind, target: p.target, commit: p.commit, digest: digest, state: "posted", url: url}))
+    ledger_write(append(without_slot(entries, p), Entry{ts: now(), kind: p.kind, target: p.target, commit: p.commit, digest: digest, state: "posted", url: url, standing: standing}))
 }
 
 func print_result(p, url, already) {
@@ -196,14 +196,27 @@ func send(p) (r) {
 }
 
 // post previews when approve is "" (it prints the preview and returns posted
-// false), otherwise posts. The caller reports a post. `command` is what the
+// false), otherwise posts. With `standing`, a target covered by the donor's
+// standing approval (standing.src) is posted as if its digest had been given;
+// every other check is the same. The caller reports a post. `command` is what the
 // caller ran, for the "run this next" hint.
-func post(plan, approve, command) (posted, url, already) {
+func post(plan, approve, command, standing) (posted, url, already) {
     posted = false
     url = ""
     already = false
     p := check_plan(plan)
     digest := plan_digest(p)
+    used := false
+    not_covered := ""
+    again := command + " --approve " + digest
+    if standing {
+        why := standing_why(p.target)
+        if why == "" {
+            used = true
+            approve = digest
+            again = command + " --standing"
+        } else { not_covered = "Standing approval does not apply: " + why + ". " }
+    }
     if approve != "" {
         if approve != digest { die(95, "preview_changed", "the text, target or action differs from the preview you approved", []string{command}) }
         state_lock()
@@ -215,7 +228,7 @@ func post(plan, approve, command) (posted, url, already) {
         i := 0
         while i < len(entries) {
             if approve != "" && same_slot(entries[i], p) && entries[i].state == "unknown" && entries[i].digest == digest && (trim(c.found.body) == trim(p.body) || trim(c.found.original) == trim(p.body)) {
-                record(p, entries, digest, c.found.html_url)
+                record(p, entries, digest, c.found.html_url, entries[i].standing)
                 posted = true
                 url = c.found.html_url
                 already = true
@@ -229,11 +242,11 @@ func post(plan, approve, command) (posted, url, already) {
     check_limits(p, entries)
     if p.kind == "review" && c.claim.holder != c.me { die(95, "claim_lost", "your claim has expired or does not hold this request", []string{"barnraise release " + p.target}) }
     if approve == "" {
-        println(json(Preview{ok: true, version: "1.0", posted: false, digest: digest, preview: p, next: "Nothing was posted. Show the whole preview to your user and wait for their answer. Only if they approve this exact text, run: " + command + " --approve " + digest + " . Without that approval, do not run it."}))
+        println(json(Preview{ok: true, version: "1.0", posted: false, digest: digest, preview: p, next: not_covered + "Nothing was posted. Show the whole preview to your user and wait for their answer. Only if they approve this exact text, run: " + command + " --approve " + digest + " . Without that approval, do not run it."}))
         return
     }
     // written before sending, so a crash or timeout still counts and is checked
-    pending := append(without_slot(entries, p), Entry{ts: now(), kind: p.kind, target: p.target, commit: p.commit, digest: digest, state: "unknown", url: ""})
+    pending := append(without_slot(entries, p), Entry{ts: now(), kind: p.kind, target: p.target, commit: p.commit, digest: digest, state: "unknown", url: "", standing: used})
     ledger_write(pending)
     r := send(p)
     if r.code != 0 {
@@ -241,11 +254,11 @@ func post(plan, approve, command) (posted, url, already) {
             ledger_write(without_slot(pending, p))
             gh_fail(r)
         }
-        die(105, "outcome_unknown", "gh failed and the post may or may not exist", []string{command + " --approve " + digest})
+        die(105, "outcome_unknown", "gh failed and the post may or may not exist", []string{again})
     }
     if json_valid(r.out) { url = json_field(r.out, ".html_url") }
-    if url == "" { die(105, "outcome_unknown", "GitHub's answer could not be read", []string{command + " --approve " + digest}) }
-    record(p, pending, digest, url)
+    if url == "" { die(105, "outcome_unknown", "GitHub's answer could not be read", []string{again}) }
+    record(p, pending, digest, url, used)
     if p.kind == "request" && !has_label(r.out, "barnraise") {
         die(93, "label_missing", "the issue was created without the barnraise label: " + url, []string{"add the barnraise label to that issue"})
     }

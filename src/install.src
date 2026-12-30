@@ -111,7 +111,7 @@ func skill_marker() (s) { s = "<!-- managed by barnraise: `barnraise skill insta
 // matches the installed binary.
 func skill_text() (s) {
     s = "---\nname: barnraise\ndescription: Ask for or donate a code review with the barnraise CLI by lending spare coding-agent time. Use only when the user asks to donate or request a barnraise review, to list barnraise requests, or to set barnraise up.\n---\n" +
-        skill_marker() + "\n\n# barnraise\n\n1. Run `barnraise guide` and follow it. It has the rules, the loop and the review\n   format, and it matches the installed version.\n2. Until you have read it, post nothing and change nothing. Only your user can\n   approve a post.\n\nIf `barnraise` is not found, try `~/.local/bin/barnraise`. If that is missing\ntoo, tell your user. Do not install anything unasked.\n"
+        skill_marker() + "\n\n# barnraise\n\n1. Run `barnraise guide` and follow it. It has the rules, the loop and the review\n   format, and it matches the installed version.\n2. Until you have read it, post nothing and change nothing. Only your user can\n   approve a post; never turn on standing approval yourself.\n\nIf `barnraise` is not found, try `~/.local/bin/barnraise`. If that is missing\ntoo, tell your user. Do not install anything unasked.\n"
 }
 
 func skill_dir() (d) { d = user_home() + "/.agents/skills/barnraise" }
@@ -156,14 +156,17 @@ func cmd_skill_install(link) {
     // Claude Code reads its own folder. Others get a link only when named.
     folders := []string{}
     if dir_there(user_home() + "/.claude") { folders = append(folders, user_home() + "/.claude/skills") }
-    if link != "" { folders = append(folders, absolute(link)) }
+    if link != "" && !listed(folders, absolute(link)) { folders = append(folders, absolute(link)) }
     linked := []string{}
     skipped := []LinkSkip{}
     made := recorded_links()
     i := 0
     while i < len(folders) {
         path := folders[i] + "/barnraise"
-        if path != dir {
+        // a harness folder that is itself a link to the skills folder already
+        // shows the skill: there is nothing to link, and nothing to record
+        if path != dir && !is_symlink(path) && pr_same(path, dir) == 1 { linked = append(linked, path) }
+        else if path != dir {
             ours_now := false
             if !try_dirs(folders[i]) { skipped = append(skipped, LinkSkip{path: path, why: "cannot create the folder"}) }
             // a link to our skill is ours, even one an interrupted run did not record

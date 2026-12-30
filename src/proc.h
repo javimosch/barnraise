@@ -198,6 +198,16 @@ static char* pr_env_names(void) {
 }
 static long long pr_uid(void) { return (long long)geteuid(); }
 
+/* 1 if a person could be at the keyboard: input and output are both terminals */
+static long long pr_tty(void) { return isatty(0) && isatty(1); }
+
+/* 1 if two paths lead to the same file or folder, links followed */
+static long long pr_same(const char* a, const char* b) {
+    struct stat x, y;
+    if (stat(a, &x) || stat(b, &y)) return 0;
+    return x.st_dev == y.st_dev && x.st_ino == y.st_ino;
+}
+
 /* 1: something is there (a link counts). 0: nothing is. -1: cannot tell, e.g.
  * a folder on the way cannot be searched. machin's stat() says "missing" for
  * both of the last two. */

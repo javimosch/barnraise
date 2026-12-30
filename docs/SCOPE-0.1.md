@@ -100,6 +100,11 @@ show the preview and wait. All public wording must keep that distinction.
   accidents and crude attempts, **not a secret scanner**: anything reworded,
   encoded or split gets through. Reading the preview is still what protects you.
 
+Since v0.1.3 a donor can opt out of step 1 for named repositories of trusted
+owners, for at most 7 days: `ask`, `give` and `submit` with `--standing` post
+without a preview. Every other rule in this section still applies. See
+[standing approval](../README.md#standing-approval-opt-in).
+
 ## Claims
 
 A claim is a comment that lasts 4 hours, counted from the time GitHub records for

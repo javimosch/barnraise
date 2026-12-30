@@ -1,0 +1,113 @@
+// standing: the donor's opt-in to post without previewing, per repository and for
+// a limited time. Off by default. A post uses it only when --standing is given.
+//
+// Turning it on needs an interactive terminal, so that an ordinary agent shell
+// does not do it casually. This is NOT a security boundary: anything running as
+// the same user can fake a terminal or write the file.
+
+type Standing struct { repo string  expires int }
+type StandingItem struct { repo string  expires string }
+type StandingOut struct { ok bool  version string  standing []StandingItem  note string }
+
+func standing_default() (n) { n = 86400 }
+func standing_max() (n) { n = 7 * 86400 }
+
+func standing_path() (p) { p = home_dir() + "/standing" }
+
+// standing_active reads the entries that have not expired. An entry reaching
+// further ahead than the maximum was not written by barnraise, and is ignored.
+func standing_active() (entries) {
+    entries = []Standing{}
+    lines := split(state_read(standing_path()), "\n")
+    i := 0
+    while i < len(lines) {
+        line := lines[i]
+        if line != "" {
+            if !json_valid(line) { state_fail("the standing approval file is damaged: " + standing_path()) }
+            e := parse(line, Standing{})
+            if e.repo == "" || e.expires <= 0 { state_fail("the standing approval file is damaged: " + standing_path()) }
+            if e.expires > now() && e.expires <= now() + standing_max() { entries = append(entries, e) }
+        }
+        i = i + 1
+    }
+}
+
+func standing_save(entries) {
+    data := ""
+    i := 0
+    while i < len(entries) {
+        data = data + json(entries[i]) + "\n"
+        i = i + 1
+    }
+    state_write(standing_path(), data)
+}
+
+// standing_why says why a post to `target` (owner/repo or owner/repo#number) is
+// not covered ("" if it is). Trust is checked again here, at the time of use.
+func standing_why(target) (why) {
+    why = ""
+    parts := split(target, "#")
+    repo := to_lower(parts[0])
+    owner := split(repo, "/")
+    if !is_trusted(owner[0]) { why = "its owner is not on your trusted list"  return }
+    entries := standing_active()
+    i := 0
+    while i < len(entries) {
+        if entries[i].repo == repo { return }
+        i = i + 1
+    }
+    why = "it is not on your standing list, or the entry expired"
+}
+
+// duration reads "<n>h" or "<n>d", from 1 hour to the maximum.
+func duration(s) (seconds, ok) {
+    seconds = 0
+    ok = false
+    g := regex_groups(s, "^([1-9][0-9]{0,2})([hd])$")
+    if len(g) != 3 { return }
+    seconds = parse_int(g[1]) * 3600
+    if g[2] == "d" { seconds = seconds * 24 }
+    ok = seconds <= standing_max()
+}
+
+func print_standing(entries) {
+    items := []StandingItem{}
+    i := 0
+    while i < len(entries) {
+        items = append(items, StandingItem{repo: entries[i].repo, expires: utc_text(entries[i].expires)})
+        i = i + 1
+    }
+    println(json(StandingOut{ok: true, version: "1.0", standing: items,
+        note: "for a listed repository, ask, give and submit post without a preview when given --standing. The terminal requirement is not a security boundary"}))
+}
+
+func cmd_standing(pos, lasting) {
+    usage := "usage: barnraise standing add <owner/repo> [--for <n>h|<n>d] | rm <owner/repo> | ls"
+    if len(pos) == 1 && pos[0] == "ls" && lasting == "" { print_standing(standing_active())  return }
+    if len(pos) != 2 || (pos[0] != "add" && pos[0] != "rm") { usage_die(usage) }
+    if pos[0] == "rm" && lasting != "" { usage_die(usage) }
+    owner, name, ok := parse_repo(pos[1])
+    if !ok { die(82, "validation", "the repository must look like owner/repo", []string{}) }
+    repo := to_lower(owner + "/" + name)
+    seconds := standing_default()
+    if pos[0] == "add" {
+        if pr_tty() != 1 { die(93, "no_terminal", "standing approval can only be turned on from an interactive terminal", []string{"ask the user to run this themselves; do not work around it"}) }
+        if lasting != "" {
+            n, fine := duration(lasting)
+            if !fine { die(82, "validation", "--for takes hours or days, such as 12h or 3d, at most 7d", []string{}) }
+            seconds = n
+        }
+        if !is_trusted(owner) { die(91, "untrusted_owner", owner + " is not on your trusted list", []string{"barnraise trust add " + owner}) }
+    }
+    state_lock()
+    entries := standing_active()
+    kept := []Standing{}
+    i := 0
+    while i < len(entries) {
+        if entries[i].repo != repo { kept = append(kept, entries[i]) }
+        i = i + 1
+    }
+    if pos[0] == "add" { kept = append(kept, Standing{repo: repo, expires: now() + seconds}) }
+    standing_save(kept)
+    print_standing(kept)
+}
